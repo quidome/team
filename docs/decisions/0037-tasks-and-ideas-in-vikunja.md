@@ -1,6 +1,6 @@
 # 0037 – Tasks and ideas in Vikunja
 
-**Status**: valid
+**Status**: replaced by [0038](0038-tasks-and-ideas-in-youtrack.md)
 **Date**: 2026-12-30
 
 ## Context
