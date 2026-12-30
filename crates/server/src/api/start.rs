@@ -133,7 +133,7 @@ pub enum OpenItemView {
     AnswersMoved { games: Vec<GameItemView> },
     /// Coming home games of the club whose schedule is not entered, of the half seasons that are
     /// ready (more than 2 club teams have a competition that starts in it), in time order; with
-    /// the count of the second half when one of them is in it (decision 0037).
+    /// the count of the second half when one of them is in it (decision 0039).
     ScheduleNotEntered {
         games: Vec<GameItemView>,
         second_half: Option<SecondHalfView>,

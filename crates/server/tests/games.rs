@@ -763,7 +763,7 @@ async fn schedule_not_entered_lists_the_home_games_of_the_ready_half_and_shrinks
         .clone();
     let games = item["games"].as_array().unwrap();
     // Mon 12 Oct: the first half is ready (6 club teams), the second is not (only MSE 1, decision
-    // 0037): the coming home games of the first half, with no 27-day limit, in time order.
+    // 0039): the coming home games of the first half, with no 27-day limit, in time order.
     let dates: Vec<&str> = games
         .iter()
         .map(|game| game["date"].as_str().unwrap())

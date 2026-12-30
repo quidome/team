@@ -196,11 +196,11 @@ Examples that the tests follow (real game lists in `crates/server/tests/data/gam
 ## Decisions
 | Decision | Reason | Decision record? |
 |----------|--------|------------------|
-| A club team counts for a half season when one of its competitions has its first game in it; ready above 2 club teams; 1 January splits the season | The coordinator's rule; senior teams with one competition never make the second half ready; seen in four seasons | Yes, 0037 at Close |
-| The competition name is the key of a competition, within one season; no competition number, no migration | Each name has one number and each number one name in four seasons; the rule uses only the games of the current reading, which writes all of them again | Yes, in 0037 |
+| A club team counts for a half season when one of its competitions has its first game in it; ready above 2 club teams; 1 January splits the season | The coordinator's rule; senior teams with one competition never make the second half ready; seen in four seasons | Yes, 0039 at Close |
+| The competition name is the key of a competition, within one season; no competition number, no migration | Each name has one number and each number one name in four seasons; the rule uses only the games of the current reading, which writes all of them again | Yes, in 0039 |
 | The rule lives in `events` (count) and `shared` (half), the item in `output` | `events` needs only games and `shared`; `output` may use all; no change of the domain map | No |
 | The count is worked out at each load, nothing stored | No stale state after a move or a game that leaves the list (Discover warning) | No |
-| The open item "open places" keeps its 27 days | Not in the spec | In 0037 |
+| The open item "open places" keeps its 27 days | Not in the spec | In 0039 |
 
 ## Not in scope
 - The competition number (`cmp_id`) and a migration.
@@ -233,8 +233,8 @@ Examples that the tests follow (real game lists in `crates/server/tests/data/gam
 ## Progress
 - [x] Step 1 (2026-11-14: `Half::of`, `events/half_season.rs`; 11 unit tests)
 - [x] Step 2 (2026-11-14: `schedule_not_entered` with `HalfSeasons` and `NotEntered`, `SeasonGames.halves`, `SecondHalfView`; 2 core tests added and 1 rewritten, 2 server tests on the real game lists; test 12 fails when every half is ready)
-- [ ] Step 3
-- [ ] All checks pass
+- [x] Step 3 (2026-12-30: the text in `start.ts`; test 14 with the real texts of 2 games and of 1 game, also at 320 pixels wide)
+- [x] All checks pass (2026-12-30, after the merge of `main`)
 
 ## Deviations
 - 2026-11-14 (Implement, step 2): the test plan missed one existing test of the 27-day limit,
@@ -242,6 +242,8 @@ Examples that the tests follow (real game lists in `crates/server/tests/data/gam
   `crates/server/tests/games.rs`. Renamed to `..._of_the_ready_half_and_shrinks`; it now expects
   the coming home games of the first half until 31 December, with the home games of 14 November,
   and no count of the second half. No change of behaviour.
+- 2026-12-30 (Implement, step 3): the decision record gets number 0039, not 0037: `main` used 0037
+  and 0038 for the move of the tasks. The comments in the code and the API description are changed.
 
 The design reads "the club teams" of story 1 as the sides of the games still in the game
 list whose club is the club of the choice; that is the criterion of the spec (spec review S5).

@@ -637,7 +637,7 @@ fn home_game_dates(body: &Value) -> Vec<String> {
 #[sqlx::test(migrator = "team::db::MIGRATOR")]
 async fn a_second_half_with_only_a_senior_team_gives_no_schedule_not_entered(pool: PgPool) {
     // 2026-2027: only MSE 1 has games after 1 January, in its competition from September, so no
-    // club team counts for the second half (decision 0037).
+    // club team counts for the second half (decision 0039).
     let mut reader = Reader::chosen(pool).await;
     reader.read_good().await;
     at(&mut reader, 2026, 12, 20, 10).await;

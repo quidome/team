@@ -54,7 +54,7 @@ pub enum OpenItem {
     },
     /// Coming home games of the club of the half seasons that are ready, whose schedule is not
     /// entered, in time order (by source id), with the count of the second half when one of them
-    /// is in it (`schedule_not_entered`, decision 0037).
+    /// is in it (`schedule_not_entered`, decision 0039).
     ScheduleNotEntered {
         games: Vec<i64>,
         second_half: Option<HalfCount>,
@@ -206,7 +206,7 @@ pub struct NotEntered {
 
 /// The coming home games of the club whose schedule is not entered and whose places count (in the
 /// game list, still a home game of the club, not "not played"), in time order, of the half seasons
-/// that are ready (`halves`), with no date limit (decision 0037). A past game is never in it.
+/// that are ready (`halves`), with no date limit (decision 0039). A past game is never in it.
 pub fn schedule_not_entered(
     events: &SeasonEvents<'_>,
     places: &PlacesOf,

@@ -726,7 +726,7 @@ pub(crate) struct SeasonGames {
     /// The stored duties and the roles of the season; empty without a chosen team.
     pub duties: SeasonDuties,
     /// The club teams known and waiting for each half season, from all stored games of the club
-    /// in the season (decision 0037); no half is ready without a chosen team.
+    /// in the season (decision 0039); no half is ready without a chosen team.
     pub halves: HalfSeasons,
 }
 

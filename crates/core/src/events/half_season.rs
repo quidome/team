@@ -1,7 +1,7 @@
 //! The half seasons of the club's games: for each half, the club teams that have a competition
 //! whose first game is in it, and the club teams that still wait for their second half. A half
 //! season is ready (the referee committee can make its schedule) when more than 2 club teams
-//! count for it. Decision 0037.
+//! count for it. Decision 0039.
 
 use std::collections::{BTreeMap, BTreeSet};
 

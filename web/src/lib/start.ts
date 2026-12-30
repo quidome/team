@@ -43,9 +43,12 @@ export function openItemText(item: OpenItemView): string {
 		}
 		case 'schedule_not_entered': {
 			const [first] = item.games;
-			return item.games.length === 1 && first
-				? `Home game ${formatDay(first.date)}: schedule not entered`
-				: `${item.games.length} home games: schedule not entered`;
+			const line =
+				item.games.length === 1 && first
+					? `Home game ${formatDay(first.date)}: schedule not entered`
+					: `${item.games.length} home games: schedule not entered`;
+			const half = item.second_half;
+			return half ? `${line} · second half: ${half.known} of ${half.of} teams known` : line;
 		}
 		case 'open_places': {
 			const [first] = item.games;

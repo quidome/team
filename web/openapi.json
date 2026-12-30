@@ -4733,7 +4733,7 @@
           },
           {
             "type": "object",
-            "description": "Coming home games of the club whose schedule is not entered, of the half seasons that are\nready (more than 2 club teams have a competition that starts in it), in time order; with\nthe count of the second half when one of them is in it (decision 0037).",
+            "description": "Coming home games of the club whose schedule is not entered, of the half seasons that are\nready (more than 2 club teams have a competition that starts in it), in time order; with\nthe count of the second half when one of them is in it (decision 0039).",
             "required": [
               "games",
               "kind"
