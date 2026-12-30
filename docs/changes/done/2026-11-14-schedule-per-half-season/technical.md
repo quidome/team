@@ -1,6 +1,6 @@
 # Technical spec: Schedule not entered for each half season
 
-**Status**: in progress
+**Status**: done
 **Size**: story
 **Change**: docs/changes/2026-11-14-schedule-per-half-season
 **Date**: 2026-11-14
@@ -274,7 +274,7 @@ against the spec, no broken decision or domain rule found.
   not touched. Checked by a run of a probe test in a copy: two waiting teams became one after a
   game on 9 January in the first-half competition. How often it happens: not checked; in the two
   test game lists no first-half competition has a game after 1 January (checked by a script).
-  - 2026-12-30: open, a question for the coordinator.
+  - 2026-12-30: not fixed. The coordinator accepts the limit; it is in decision 0039.
 - **R3. Two references point to a list that has moved.** (docs, small) `technical.md` ("Not in
   scope") and `functional.md` ("Not in scope") say the list for each club team is parked in
   `docs/ideas.md`; since the merge of `main` that file only points to YouTrack (decision 0038).
@@ -288,7 +288,7 @@ against the spec, no broken decision or domain rule found.
   open item and the label "Not entered" on "Season" now show different games on purpose, because
   decision 0022 lets an open item follow the rule of its own page. Checked by a search (patterns
   `27 days`, `4 weeks`, `0039`).
-  - 2026-12-30: for Close.
+  - 2026-12-30: done at Close (product document, architecture, `CLAUDE.md`, decision 0039).
 
 What was checked and holds:
 - **Place and domains**: the count in `events`, the half in `shared`, the item in `output`; the

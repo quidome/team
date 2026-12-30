@@ -1,7 +1,7 @@
 ---
 title: Schedule not entered for each half season
 type: feature
-stage: implement
+stage: done
 closure: review build   # set by /design: the change can hide reminders without anyone seeing it
 created: 2026-11-14
 ---
@@ -20,3 +20,5 @@ only the next 27 days. A club team counts for a half season when one of its comp
 | 2026-11-14 | discover | idea ready for discovery; needed before about 13 December 2026, when the 27-day window reaches the January home games of MSE 1 |
 | 2026-11-14 | design | functional spec approved after two spec reviews (serves, with notes); rule: a club team counts for a half season when one of its competitions has its first game in that half; text "· second half: 3 of 4 teams known" |
 | 2026-11-14 | implement | technical spec approved: a story in 3 steps; closure review build (a wrong rule hides reminders silently) |
+| 2026-12-30 | implement | all 3 steps done, checks pass; build review: no bug, one missing test added (R1); the coordinator accepts the limit of the count with a postponed game (R2) |
+| 2026-12-30 | done | closed: start page document, architecture and decision 0039 updated |
