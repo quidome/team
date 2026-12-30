@@ -681,3 +681,26 @@ async fn a_second_half_with_the_youth_teams_lists_all_its_home_games(pool: PgPoo
     );
     assert_eq!(second_half, json!({ "known": 4, "of": 4 }));
 }
+
+#[sqlx::test(migrator = "team::db::MIGRATOR")]
+async fn a_youth_team_without_its_second_half_is_missing_in_the_count(pool: PgPool) {
+    // 2025-2026 without the games of X14 1 after 1 January: that team waits for its second half.
+    let mut reader = Reader::chosen(pool).await;
+    at(&mut reader, 2025, 12, 20, 10).await;
+    let mut games = data("games-37-2025-2026.json");
+    let list = games["wedstrijden"].as_array_mut().unwrap();
+    let before = list.len();
+    list.retain(|game| {
+        let plays = ["thuis_ploeg", "uit_ploeg"]
+            .iter()
+            .any(|side| game[*side] == "Blue Drakes X14 1");
+        !(plays && game["datum"].as_str().unwrap() >= "2026-01-01")
+    });
+    assert!(list.len() < before);
+    reader.answer(games);
+    reader.choose(M16_1).await;
+    reader.read_good().await;
+
+    let (_, second_half) = not_entered(&start(&reader).await);
+    assert_eq!(second_half, json!({ "known": 3, "of": 4 }));
+}
