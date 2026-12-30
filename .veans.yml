@@ -1,0 +1,13 @@
+server: https://tasks.quido.me
+project_id: 5
+view_id: 20
+buckets:
+    todo: 19
+    in_progress: 20
+    in_review: 24
+    done: 21
+    scrapped: 25
+bot:
+    username: bot-team
+    user_id: 5
+frontend_url: https://tasks.quido.me/

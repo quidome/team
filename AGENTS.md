@@ -35,3 +35,21 @@ This project uses the product way of working (skill `product-workflow`).
 Team and roles: `.claude/team.md`. Word list: @docs/language.md
 Living documents: docs/vision.md, docs/architecture.md, docs/product/. Open changes: docs/changes/.
 Do not read docs/changes/done/ unless asked.
+
+## Tasks and ideas
+The backlog and the ideas are in Vikunja (project Team Coordinator), not in this repository
+(decision 0037). Agents use the `veans` CLI as the user `bot-team`; `veans prime` prints its
+commands. Where a skill of the product way of working says `docs/backlog.md` or `docs/ideas.md`,
+use Vikunja:
+
+- Labels: `idea` (nobody decided to do it yet), `change` (has a folder in `docs/changes/`), `small`
+  (a fix with nothing to decide). Give each new task one of them (`veans create ... --label idea`).
+  A filter needs the label ID: `veans list --filter 'labels in 34'` (32 change, 33 small, 34 idea).
+- A line added to the backlog or the ideas list = a new task in the column To-Do.
+- An idea that becomes a change: replace the label `idea` with `change`, and link the change folder.
+- The stage and the log of a change stay in its `change.md`; the task has the link, the branch and
+  the date it is needed, and does not repeat the stage.
+- Work started: `veans claim #NN`. Work finished: move the task to In Review. Only the coordinator
+  closes a task.
+- Specs, decisions, product documents and releases stay in `docs/`.
+- If Vikunja is not reachable, say so, go on from the text the user gives, and update the task later.
