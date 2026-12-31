@@ -233,7 +233,7 @@ async fn a_home_game_of_the_team_has_the_same_four_places(pool: PgPool) {
 async fn an_away_game_proposes_drivers_until_a_number_is_set(pool: PgPool) {
     let reader = Reader::chosen(pool).await;
     reader.read_good().await;
-    add_players(&reader, 4).await;
+    add_players(&reader, 5).await;
     let id = away_game(&reader).await;
     let path = format!("{}/drivers", game_path(id));
 
@@ -244,21 +244,21 @@ async fn an_away_game_proposes_drivers_until_a_number_is_set(pool: PgPool) {
     assert_eq!(drivers["proposed"], true);
     assert_eq!(drivers["places"].as_array().unwrap().len(), 2);
 
-    let page = ok(&reader, "PUT", &path, Some(json!({ "drivers": 3 }))).await;
+    let page = ok(&reader, "PUT", &path, Some(json!({ "drivers": 6 }))).await;
     let drivers = &page["game"]["places"]["drivers"];
     assert_eq!(drivers["proposed"], false);
-    assert_eq!(drivers["places"].as_array().unwrap().len(), 3);
+    assert_eq!(drivers["places"].as_array().unwrap().len(), 6);
 
     // A set number stays when the team grows.
-    add_players(&reader, 6).await;
+    add_players(&reader, 5).await;
     let page = ok(&reader, "GET", &game_path(id), None).await;
-    assert_eq!(page["game"]["places"]["drivers"]["proposal"], 4);
+    assert_eq!(page["game"]["places"]["drivers"]["proposal"], 3);
     assert_eq!(
         page["game"]["places"]["drivers"]["places"]
             .as_array()
             .unwrap()
             .len(),
-        3
+        6
     );
 
     // "Use proposal".
@@ -269,7 +269,7 @@ async fn an_away_game_proposes_drivers_until_a_number_is_set(pool: PgPool) {
             .as_array()
             .unwrap()
             .len(),
-        4
+        3
     );
 }
 

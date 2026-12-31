@@ -93,9 +93,12 @@ pub const SCHEDULE_PLACES: [(PlaceKind, u8); 4] = [
 /// The most drivers that can be set.
 const MAX_DRIVERS: u8 = 10;
 
-/// One driver for every 3 players, rounded up; at most 10 (the most that can be set).
+/// One driver takes this many players in the proposal.
+const PLAYERS_PER_DRIVER: usize = 4;
+
+/// One driver for every 4 players, rounded up; at most 10 (the most that can be set).
 pub fn driver_proposal(players: usize) -> u8 {
-    u8::try_from(players.div_ceil(3))
+    u8::try_from(players.div_ceil(PLAYERS_PER_DRIVER))
         .unwrap_or(MAX_DRIVERS)
         .min(MAX_DRIVERS)
 }
@@ -1308,12 +1311,12 @@ mod tests {
     }
 
     #[test]
-    fn the_proposal_is_one_driver_for_every_three_players() {
-        let proposals: Vec<u8> = [0, 1, 3, 4, 10, 31]
+    fn the_proposal_is_one_driver_for_every_four_players() {
+        let proposals: Vec<u8> = [0, 1, 4, 5, 10, 41]
             .into_iter()
             .map(driver_proposal)
             .collect();
-        assert_eq!(proposals, [0, 1, 1, 2, 4, 10]);
+        assert_eq!(proposals, [0, 1, 1, 2, 3, 10]);
     }
 
     #[test]
@@ -1528,7 +1531,7 @@ mod tests {
             Some(&stored),
             TEAM,
             &none(),
-            4,
+            5,
             GameMoment::played(true, false),
         )
         .expect("places");
@@ -1605,7 +1608,7 @@ mod tests {
         .expect("places");
         let part = proposed.drivers.as_ref().expect("drivers");
         assert!(part.proposed);
-        assert_eq!((part.places.len(), part.proposal), (4, 4));
+        assert_eq!((part.places.len(), part.proposal), (3, 3));
         assert_eq!(proposed.schedule, None);
 
         let set = game_places(
