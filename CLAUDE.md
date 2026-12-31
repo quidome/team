@@ -27,8 +27,10 @@ Waiting for checks is about a third of the time the user waits (measured over th
 
 - While working, run only the tests of the part that changed: `cargo test -p team_core`, or `cargo test -p team --test <file>` for `crates/server/tests/<file>.rs`. Add `cargo clippy --workspace --all-targets -- -D warnings` when the change is done.
 - Browser tests: only the file of the changed page, `cd web && npx playwright test <name>` for `web/e2e/<name>.e2e.ts` (after `just check-web` when the front end changed).
-- Run `just check` once, before a commit, not after each step.
-- After a push, do not watch the CI run unless the user asks; GitHub reports a failed run.
+- Before a push of code: `just lint-ci check-rust`; after a change of the front end or the API also `just api-types-check check-web` and the browser tests of the changed page; after a change of an SQL query also `just check-sqlx`, last. A change of only documents needs no code checks.
+- The full set (`just check`) runs on GitHub, for the pull request. Do not run it locally, unless the user asks or GitHub cannot run it. So code goes to `main` only through a pull request with green checks ("Check", and "Build" when it runs); only documents are pushed to `main` directly.
+- When the user asks to merge and the checks are not green yet, turn on auto-merge (`gh pr merge --auto --squash`) and go on with other work.
+- After a push, do not watch the CI run unless the user asks; GitHub reports a failed run. Nobody waits for the runs on `main` after a merge, except before a test on the cluster or a release.
 
 ## Architecture
 

@@ -22,5 +22,6 @@ data: PostgreSQL on the cluster, through sqlx with forward-only migrations (docs
 structure: Rust workspace, crates/core without I/O, crates/server for I/O and commands; web/ is the
   Svelte front end (docs/decisions/0001, 0002).
 deployment: gitops-lab/applications/productivity/team (Argo CD, Helmfile, Vault). Never apply by hand.
-check: just check (in the Nix shell; database tests need `just db-up` and DATABASE_URL)
+check: the sets in `CLAUDE.md`, "Checks while working"; the full set (just check) runs on GitHub for
+  the pull request (database tests need `just db-up` and DATABASE_URL)
 dev-shell: already loaded (`nix develop` from the project directory); never `nix develop path:.`
