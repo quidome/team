@@ -194,6 +194,11 @@ The GitHub pipeline has four stages (decision 0010):
 | Publish | pushes to `main`, after Check and Build passed | names `build-<commit>` as `sha-<commit>` and `latest` (migration image first) |
 | Release | tags `v*` | names the `sha-<commit>` images of the tagged commit as the tag; builds nothing |
 
+A pull request can merge only when Check, Build and Changes are green (a skipped Build counts as
+passed; decision 0040): a ruleset on `main`, which admins can bypass, for pushes of only documents.
+Auto-merge is allowed. A change of the libraries or of a compile profile makes the next runs slow:
+only a run on `main` saves the compiled libraries.
+
 Image names in `ghcr.io/quidome/team`:
 - `build-<commit>`: built and smoke-tested, not necessarily checked. Never deployed or released.
 - `sha-<commit>`: passed Check and Build on `main`.
@@ -228,9 +233,10 @@ pull requests read them. GitHub does not use Nix; locally the Nix shell gives th
 - The browser tests use the built front end (`web/build`): run `just check-web` (or `npm run build`) before `npx playwright test`, or a run tests old code.
 - Each Playwright project runs its files at the same time; tests that need the data of earlier tests (one database) get their own project with `dependencies` (`trainings` after `logged-in`, `season` after `trainings`, `start` after `season`, `duties` after `start`, `messages` after `duties`, with the clipboard permissions; then `not-played` and `checked`, which change a past game that other tests read, and last `report`, which reads what all of them stored and compares the page with `/api/report`).
 - The live source is tested only by hand: `just test -p team --test server source:: -- --ignored`.
-- `just check` locally is the Check stage in GitHub; add a check as a `just` recipe and call it from both.
+- `just check` has the same recipes as the Check stage in GitHub; add a check as a `just` recipe and call it from both. The full set runs on GitHub; locally only the small sets of `CLAUDE.md` (decision 0040).
 - Database changes only go forward (decision 0004): a breaking change takes two releases, so old app code can run on new migrations.
 - A release is a rename: merge, wait for the green `main` run, check the cluster, then tag. Tag only commits on `main` (GitHub runs the workflow files of the tagged commit).
+- The libraries compile with `opt-level = 1`, and the Rust tests use their own PostgreSQL in memory (`postgres-test`; on GitHub the server of the job without disk writes), so `just test` takes under half a minute (decision 0040). The crate `team` has no doc tests (`doctest = false`): compiling them would check the queries against the empty test database.
 - `cargo sqlx prepare --check` runs last in `just check`: it forces the next compile of the `team` package.
 - A new migration that new queries need: apply it locally with `sqlx migrate run` first (the queries are checked against the database at compile time, so `team migrate` does not compile yet), then `just prepare`.
 

@@ -1,7 +1,7 @@
 ---
 title: Faster checks
 type: technical
-stage: implement
+stage: done
 closure: checks      # set by /design
 created: 2026-12-31
 ---
@@ -19,6 +19,8 @@ the wait there and in `just check` on the computer, without leaving out a check.
 | 2026-12-31 | design | the browser tests before a push only when the behaviour of a page changes; else GitHub runs them (`CLAUDE.md`) |
 | 2026-12-31 | design | measured in a copy (table below): joining the test files halves the rebuild, but does not make the run faster; the run is slow because of library code without optimization and the disk writes of PostgreSQL |
 | 2026-12-31 | implement | the coordinator approved the three steps of `technical.md`; built on the branch `faster-checks` |
+| 2026-12-31 | implement | merged (#23). On GitHub the run of the Rust tests went from 81 s to 30 s; "Check" took 481 s in that run, because all libraries compiled again. The time with saved libraries: not measured yet, about 5 to 5.5 minutes expected (398 s before) |
+| 2026-12-31 | done | closed: architecture, `README.md`, decision 0040. "Check" stays one job (coordinator): with auto-merge nobody waits for it |
 
 ## Measurements (2026-12-31, 8 cores)
 Rebuild of all tests after an edit in the server crate, and the run of the 352 tests of the joined

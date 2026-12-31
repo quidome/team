@@ -69,6 +69,8 @@ The pipeline (decision 0010) has four stages. `sha-<commit>` exists only for com
 | Publish | push to `main`, after Check and Build passed | names those images `sha-<commit>` and `latest` (migration first) |
 | Release | tag `v*` | names the `sha-<commit>` images of the tagged commit `<tag>` and `<tag>-migration`; nothing is built |
 
+A pull request needs a green Check, Build and Changes to merge; a skipped Build counts as passed.
+
 The cluster runs `latest` with `pullPolicy: Always`, so a pod restart deploys the newest image:
 
 ```sh

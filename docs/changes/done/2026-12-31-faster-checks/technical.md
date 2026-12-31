@@ -1,6 +1,6 @@
 # Technical spec: Faster checks
 
-**Status**: in progress
+**Status**: done
 **Size**: story
 **Change**: docs/changes/2026-12-31-faster-checks
 **Date**: 2026-12-31
@@ -48,7 +48,7 @@ The same 778 tests pass, and the number stays the same.
 - [x] Step 1 (2026-12-31)
 - [x] Step 2 (2026-12-31)
 - [x] Step 3 (2026-12-31; all 778 tests pass, `just test` takes 20–26 s, before about 80 s; the first compile of all libraries took 298 s)
-- [ ] All checks pass on GitHub
+- [x] All checks pass on GitHub (run 52957758032 of pull request #23)
 
 ## Deviations
 - 2026-12-31 (step 2): the doc tests of `crates/server` are off (`doctest = false`). There were none,
