@@ -125,7 +125,7 @@ test('an away game proposes drivers until a number is set', async ({ page }) => 
 	await save.click();
 	await expect(drivers).toHaveText(`Drivers: ${other}`);
 	await expect(page.getByTestId('drivers-proposal')).toHaveText(
-		`Proposal: ${proposal} (one for every 3 players)`
+		`Proposal: ${proposal} (one for every 4 players)`
 	);
 	await page.reload();
 	await expect(drivers).toHaveText(`Drivers: ${other}`);

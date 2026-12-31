@@ -94,7 +94,7 @@ pub struct SchedulePartView {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct DriverPartView {
     pub places: Vec<PlaceView>,
-    /// The proposal now: one driver for every 3 players with "plays games" on the date.
+    /// The proposal now: one driver for every 4 players with "plays games" on the date.
     pub proposal: u8,
     /// The number is the proposal (none was set).
     pub proposed: bool,

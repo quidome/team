@@ -1055,8 +1055,8 @@ mod tests {
             (1, home_places(false, true, true, true, false)),
             (2, home_places(false, true, true, true, false)),
             (3, home_places(false, true, true, false, false)),
-            (4, driver_places(4, 0, true)),
-            (5, driver_places(4, 0, true)),
+            (4, driver_places(5, 0, true)),
+            (5, driver_places(5, 0, true)),
             (6, home_places(true, true, true, true, false)),
         ]
         .into_iter()
@@ -1076,17 +1076,17 @@ mod tests {
         let games = [scheduled(1, date(2026, 10, 31), ScheduleReason::TeamGame)];
         let events = coming(&games, &[]);
         let today = date(2026, 10, 26);
-        // 3 players: 1 driver, on the place.
-        let places: PlacesOf = [(1, driver_places(3, 1, true))].into_iter().collect();
-        assert!(open_places_games(&events, &places, today).is_empty());
-        // A fourth player joins: 2 drivers, one open.
+        // 4 players: 1 driver, on the place.
         let places: PlacesOf = [(1, driver_places(4, 1, true))].into_iter().collect();
+        assert!(open_places_games(&events, &places, today).is_empty());
+        // A fifth player joins: 2 drivers, one open.
+        let places: PlacesOf = [(1, driver_places(5, 1, true))].into_iter().collect();
         assert_eq!(
             open_places_games(&events, &places, today),
             [open_game(1, &[(DutyKind::Drive, 1)])]
         );
         // Out of the game list: not counted.
-        let places: PlacesOf = [(1, driver_places(4, 1, false))].into_iter().collect();
+        let places: PlacesOf = [(1, driver_places(5, 1, false))].into_iter().collect();
         assert!(open_places_games(&events, &places, today).is_empty());
     }
 

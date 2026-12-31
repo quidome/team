@@ -540,7 +540,7 @@
 				<h2 class="font-medium" data-testid="drivers">{driversNumber(driverPart)}</h2>
 				{#if !driverPart.proposed}
 					<p class="text-sm text-muted-foreground" data-testid="drivers-proposal">
-						Proposal: {driverPart.proposal} (one for every 3 players)
+						Proposal: {driverPart.proposal} (one for every 4 players)
 					</p>
 				{/if}
 				<label class="block space-y-1">

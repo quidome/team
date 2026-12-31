@@ -3643,7 +3643,7 @@
           "proposal": {
             "type": "integer",
             "format": "int32",
-            "description": "The proposal now: one driver for every 3 players with \"plays games\" on the date.",
+            "description": "The proposal now: one driver for every 4 players with \"plays games\" on the date.",
             "minimum": 0
           },
           "proposed": {

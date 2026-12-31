@@ -1110,7 +1110,7 @@ export interface components {
 			places: components['schemas']['PlaceView'][];
 			/**
 			 * Format: int32
-			 * @description The proposal now: one driver for every 3 players with "plays games" on the date.
+			 * @description The proposal now: one driver for every 4 players with "plays games" on the date.
 			 */
 			proposal: number;
 			/** @description The number is the proposal (none was set). */
