@@ -331,8 +331,9 @@ test('the open item of more home games opens their list, and a tap opens a game'
 	const games = (await comingGames(page)).filter(otherHomeGame).slice(0, 2) as (Game & {
 		date: string;
 	})[];
-	const item = (list: typeof games) => ({
+	const item = (list: typeof games, second_half: { known: number; of: number } | null = null) => ({
 		kind: 'schedule_not_entered',
+		second_half,
 		games: list.map((game) => ({
 			season: '2026-2027',
 			id: game.id,
@@ -364,6 +365,20 @@ test('the open item of more home games opens their list, and a tap opens a game'
 	await expect(page).toHaveURL(new RegExp(`/game/2026-2027/${games[0].id}\\?from=start$`));
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(/\/$/);
+
+	// With home games of the second half the text says how many club teams are known for it.
+	items = [item(games, { known: 3, of: 4 })];
+	await page.reload();
+	await expect(open).toHaveText(
+		'2 home games: schedule not entered · second half: 3 of 4 teams known'
+	);
+	await expectAccessible(page);
+	await expectNoHorizontalScroll(page, 320);
+	items = [item(games.slice(1), { known: 3, of: 4 })];
+	await page.reload();
+	await expect(open).toHaveText(
+		/^Home game \w{3} \d+ \w{3}: schedule not entered · second half: 3 of 4 teams known$/
+	);
 
 	// One game: the item opens the game itself.
 	items = [item(games.slice(1))];

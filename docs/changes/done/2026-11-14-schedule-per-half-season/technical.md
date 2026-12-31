@@ -1,6 +1,6 @@
 # Technical spec: Schedule not entered for each half season
 
-**Status**: approved
+**Status**: done
 **Size**: story
 **Change**: docs/changes/2026-11-14-schedule-per-half-season
 **Date**: 2026-11-14
@@ -196,16 +196,16 @@ Examples that the tests follow (real game lists in `crates/server/tests/data/gam
 ## Decisions
 | Decision | Reason | Decision record? |
 |----------|--------|------------------|
-| A club team counts for a half season when one of its competitions has its first game in it; ready above 2 club teams; 1 January splits the season | The coordinator's rule; senior teams with one competition never make the second half ready; seen in four seasons | Yes, 0037 at Close |
-| The competition name is the key of a competition, within one season; no competition number, no migration | Each name has one number and each number one name in four seasons; the rule uses only the games of the current reading, which writes all of them again | Yes, in 0037 |
+| A club team counts for a half season when one of its competitions has its first game in it; ready above 2 club teams; 1 January splits the season | The coordinator's rule; senior teams with one competition never make the second half ready; seen in four seasons | Yes, 0039 at Close |
+| The competition name is the key of a competition, within one season; no competition number, no migration | Each name has one number and each number one name in four seasons; the rule uses only the games of the current reading, which writes all of them again | Yes, in 0039 |
 | The rule lives in `events` (count) and `shared` (half), the item in `output` | `events` needs only games and `shared`; `output` may use all; no change of the domain map | No |
 | The count is worked out at each load, nothing stored | No stale state after a move or a game that leaves the list (Discover warning) | No |
-| The open item "open places" keeps its 27 days | Not in the spec | In 0037 |
+| The open item "open places" keeps its 27 days | Not in the spec | In 0039 |
 
 ## Not in scope
 - The competition number (`cmp_id`) and a migration.
 - Any change to "Season", its label "Not entered" or the rows "Schedule not entered".
-- The list for each club team (parked in `docs/ideas.md`).
+- The list for each club team (parked as an idea in YouTrack, TEAM-46).
 - The open item "open places".
 - A setting for the threshold.
 
@@ -231,13 +231,76 @@ Examples that the tests follow (real game lists in `crates/server/tests/data/gam
   season).
 
 ## Progress
-- [ ] Step 1
-- [ ] Step 2
-- [ ] Step 3
-- [ ] All checks pass
+- [x] Step 1 (2026-11-14: `Half::of`, `events/half_season.rs`; 11 unit tests)
+- [x] Step 2 (2026-11-14: `schedule_not_entered` with `HalfSeasons` and `NotEntered`, `SeasonGames.halves`, `SecondHalfView`; 2 core tests added and 1 rewritten, 2 server tests on the real game lists; test 12 fails when every half is ready)
+- [x] Step 3 (2026-12-30: the text in `start.ts`; test 14 with the real texts of 2 games and of 1 game, also at 320 pixels wide)
+- [x] All checks pass (2026-12-30, after the merge of `main`)
 
 ## Deviations
-None. The design reads "the club teams" of story 1 as the sides of the games still in the game
+- 2026-11-14 (Implement, step 2): the test plan missed one existing test of the 27-day limit,
+  `schedule_not_entered_lists_the_home_games_of_4_weeks_and_shrinks` in
+  `crates/server/tests/games.rs`. Renamed to `..._of_the_ready_half_and_shrinks`; it now expects
+  the coming home games of the first half until 31 December, with the home games of 14 November,
+  and no count of the second half. No change of behaviour.
+- 2026-12-30 (Implement, step 3): the decision record gets number 0039, not 0037: `main` used 0037
+  and 0038 for the move of the tasks. The comments in the code and the API description are changed.
+
+The design reads "the club teams" of story 1 as the sides of the games still in the game
 list whose club is the club of the choice; that is the criterion of the spec (spec review S5).
 
 ## Review findings
+
+### Build review (2026-12-30, fresh agent)
+
+Not in the arguments beyond `build` and the folder: nothing ignored. Read: the diff of the branch
+against `main` up to step 3 (committed as `6b26d29` during this review).
+
+**Overall: the rule is built right; one gap in the tests (R1) to close before Close.** No bug
+against the spec, no broken decision or domain rule found.
+
+- **R1. No test protects the "of" in "3 of 4 teams known".** (test gap, fix) `SecondHalfView::from`
+  (`crates/server/src/api/start.rs`) adds `known + waiting`. With `of: count.known` the unit tests
+  of core and server, `start` and `games` still pass: test 13 has 4 of 4 with nobody waiting, and
+  test 14 replaces the API answer. The text would then always say "3 of 3" and never show that a
+  club team is missing, which is the purpose of the count. Needed: a test of the view or the API
+  with a waiting club team. Checked by a run of that mutant in a copy.
+  - 2026-12-30: fixed. New server test `a_youth_team_without_its_second_half_is_missing_in_the_count`
+    (3 of 4); it fails with `of: count.known`.
+- **R2. A postponed game takes a waiting youth team out of the count.** (question for the
+  coordinator, not a build error) When one game of a youth team's first-half competition moves to
+  January, the team has games in both halves and does not count, so it is in neither number: the
+  item can say "3 of 3" while that team still waits for its second half. This follows the
+  criterion in story 2, which names only a senior team for this case. The readiness of the half is
+  not touched. Checked by a run of a probe test in a copy: two waiting teams became one after a
+  game on 9 January in the first-half competition. How often it happens: not checked; in the two
+  test game lists no first-half competition has a game after 1 January (checked by a script).
+  - 2026-12-30: not fixed. The coordinator accepts the limit; it is in decision 0039.
+- **R3. Two references point to a list that has moved.** (docs, small) `technical.md` ("Not in
+  scope") and `functional.md` ("Not in scope") say the list for each club team is parked in
+  `docs/ideas.md`; since the merge of `main` that file only points to YouTrack (decision 0038).
+  Whether the idea has an issue there: not checked. Checked by a search (pattern `ideas.md`).
+  - 2026-12-30: fixed. Both name the issue TEAM-46.
+- **R4. For Close: living documents that this change makes false.** `docs/product/start-page.md`
+  (open item 4 "until 27 days later", and the fields of the item under "Server address"),
+  `docs/architecture.md` (`output`: "today until 27 days later"; `shared` and `events` without
+  `Half` and `half_season`), and the list of `events` in `CLAUDE.md`. Decision 0039 is named in
+  the code and in the API description and does not exist until Close. It should also say that the
+  open item and the label "Not entered" on "Season" now show different games on purpose, because
+  decision 0022 lets an open item follow the rule of its own page. Checked by a search (patterns
+  `27 days`, `4 weeks`, `0039`).
+  - 2026-12-30: done at Close (product document, architecture, `CLAUDE.md`, decision 0039).
+
+What was checked and holds:
+- **Place and domains**: the count in `events`, the half in `shared`, the item in `output`; the
+  domain test passes. All readings of the item (`open_items`, view, front end) use the new type;
+  "open places" keeps its 27 days. Nothing stored, no new query. (trace, run)
+- **Tests that can fail**: with every half ready, 4 tests fail (test 12 among them, as the progress
+  note says); ready above 3: 3; the last game in place of the first: 3; gone games counted: 2;
+  waiting without the check of the second half: 4. (mutants, run in a copy)
+- **The competition name as key**: in both test game lists each name has one number and each number
+  one name; the first and last dates match the examples (2025-2026: 4 youth teams from 17 January;
+  2026-2027: only MSE 1 after 1 January). The other two seasons of the claim: not checked. (script)
+- **Runs**: `cargo test -p team_core`, `cargo test -p team --test start --test games`, clippy with
+  `-D warnings`, `cargo fmt --check`, `just api-types-check`, `just check-web`, and
+  `npx playwright test duties` (125 passed, with the projects it depends on). Not run: the full
+  `just check`, so the claim "All checks pass" is only partly confirmed.

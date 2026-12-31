@@ -159,7 +159,7 @@ several youth teams do so in one season is not likely. Then the half is ready on
 
 ## Not in scope
 - The label "Not entered" on "Season" and the rows "Schedule not entered" on "Season": unchanged (the change "Review of the page Season" decides about them).
-- A list for each club team of its games in each half season: parked in `docs/ideas.md`. The item shows only the numbers.
+- A list for each club team of its games in each half season: parked as an idea in YouTrack (TEAM-46). The item shows only the numbers.
 - "second half: N of M teams known" for the first half: there is no half before it to compare with.
 - A way to take off the games of a club team that withdrew (ideas list, 2026-11-01).
 - The open item "open places".
