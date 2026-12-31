@@ -1,7 +1,7 @@
 ---
 title: Faster checks
 type: technical
-stage: design
+stage: implement
 closure: checks      # set by /design
 created: 2026-12-31
 ---
@@ -18,6 +18,7 @@ the wait there and in `just check` on the computer, without leaving out a check.
 | 2026-12-31 | design | way of working first (coordinator): small sets locally, the full set only on GitHub for the pull request (`CLAUDE.md`, `team.md`); auto-merge on, and a ruleset on `main` that requires "Check" and "Build" (a skipped "Build" counts as passed; admins can bypass it, for documents). The runs on `main` stay as they are: nobody waits for them. The browser tests stay as they are. Open: is splitting "Check" or joining the 38 server test programs still needed? Neither is measured yet |
 | 2026-12-31 | design | the browser tests before a push only when the behaviour of a page changes; else GitHub runs them (`CLAUDE.md`) |
 | 2026-12-31 | design | measured in a copy (table below): joining the test files halves the rebuild, but does not make the run faster; the run is slow because of library code without optimization and the disk writes of PostgreSQL |
+| 2026-12-31 | implement | the coordinator approved the three steps of `technical.md`; built on the branch `faster-checks` |
 
 ## Measurements (2026-12-31, 8 cores)
 Rebuild of all tests after an edit in the server crate, and the run of the 352 tests of the joined

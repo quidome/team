@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-mod common;
+use crate::common;
 
 use common::Harness;
 use common::game_list::{DRAKES, M16_2, Reader, game_mut, games_with, utc};

@@ -19,3 +19,8 @@ expect_used = "deny"
 # (benchmarks/nimbus-mold-line-tables-2026-10-25.txt). For a debugger, build once with
 # CARGO_PROFILE_DEV_DEBUG=true.
 debug = "line-tables-only"
+
+# The libraries with light optimization: the server tests used 168 s of processor time without it
+# and 19 s with it (TEAM-44). They compile once; the crates of this workspace are not in "*".
+[profile.dev.package."*"]
+opt-level = 1

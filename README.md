@@ -38,8 +38,8 @@ just check      # every check (as CI): workflow and script lint, API types, Rust
 ```
 
 The local database is `team_v2` (`.env.example`, and CI); the cluster database is `team` (see the
-cluster contract below). The database tests (`#[sqlx::test]`) create their own databases on the
-server in `DATABASE_URL`.
+cluster contract below). The database tests (`#[sqlx::test]`) create their own databases
+on a second server, `postgres-test`: in memory, port 5433 (`TEST_DATABASE_URL` changes it).
 After changing an SQL query, run `just prepare` and commit `.sqlx/`.
 
 ## Benchmarks of development machines

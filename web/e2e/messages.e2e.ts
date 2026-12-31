@@ -1,7 +1,7 @@
 // The pages of the messages and their buttons (stories C, D and E of duties). The server's clock is
 // Monday 12 October 2026 (DEV_NOW), and the test data has no game in that week; other tests depend
 // on that. So the tests with a message fix the answers of the server here;
-// `crates/server/tests/messages.rs` tests the text from stored data, and that the button and the
+// `crates/server/tests/server/messages.rs` tests the text from stored data, and that the button and the
 // message agree.
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, watchConsole } from './helpers';

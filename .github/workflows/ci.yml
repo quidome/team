@@ -23,6 +23,8 @@ permissions:
 
 env:
   DATABASE_URL: postgresql://team:team@localhost:5432/team_v2
+  # The tests use the same server (locally: `postgres-test`).
+  TEST_DATABASE_URL: postgresql://team:team@localhost:5432/team_v2
   IMAGE: ghcr.io/${{ github.repository }}
   SQLX_CLI_VERSION: 0.8.6
   ACTIONLINT_VERSION: 1.7.8
@@ -151,6 +153,15 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ steps.playwright.outputs.version }}-${{ runner.os }}
+
+      # This database lives only for this job. Without the disk writes the tests, which each make
+      # their own database, take much less time (as `postgres-test` in compose.yaml).
+      - name: Make PostgreSQL fast
+        run: >-
+          psql "$DATABASE_URL" -c 'ALTER SYSTEM SET fsync = off'
+          -c 'ALTER SYSTEM SET synchronous_commit = off'
+          -c 'ALTER SYSTEM SET full_page_writes = off'
+          -c 'SELECT pg_reload_conf()'
 
       - name: Apply migrations
         run: sqlx migrate run --source migrations
