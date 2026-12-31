@@ -404,7 +404,7 @@ async fn no_server_cannot_be_reached() {
     );
 }
 
-/// Reads the real source. Run by hand: `cargo test -p team --test source -- --ignored`.
+/// Reads the real source. Run by hand: `just test -p team --test server source:: -- --ignored`.
 #[tokio::test]
 #[ignore = "reads the live source"]
 async fn the_live_source_still_has_the_expected_format() {

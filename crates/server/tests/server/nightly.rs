@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-mod common;
+use crate::common;
 
 use common::game_list::{Reader, game_mut, games_with, utc};
 use common::{Harness, ORIGIN};

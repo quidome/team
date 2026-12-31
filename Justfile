@@ -1,15 +1,18 @@
 set dotenv-load := true
 
+# The database server of the tests: in memory, nothing is kept (`postgres-test` in compose.yaml).
+test_database_url := env('TEST_DATABASE_URL', 'postgresql://team:team@localhost:5433/team')
+
 # Show the available recipes.
 [private]
 default:
     @just --list
 
-# Start the local PostgreSQL container.
+# Start the local PostgreSQL containers: the database of `just serve`, and the one of the tests.
 db-up:
-    docker compose up -d --wait postgres
+    docker compose up -d --wait postgres postgres-test
 
-# Stop the local PostgreSQL container.
+# Stop the local PostgreSQL containers.
 db-down:
     docker compose down
 
@@ -53,9 +56,12 @@ prepare:
 fmt:
     cargo fmt
 
-# Run the tests (database tests need DATABASE_URL and `just db-up`).
-test:
-    cargo test --workspace
+# The queries are checked against DATABASE_URL while compiling; the tests run on the test database.
+# For example: `just test -p team_core`, `just test -p team --test server start::`.
+[doc('Run the Rust tests, all or with the arguments of `cargo test`; needs `just db-up`.')]
+test *args='--workspace':
+    cargo test --quiet --no-run {{ args }}
+    DATABASE_URL='{{ test_database_url }}' cargo test {{ args }}
 
 # GitHub runs the same recipes (decision 0010). Needs `just db-up`, `just migrate` and
 # `just web-install`.
@@ -75,7 +81,7 @@ api-types-check: api-types
 check-rust:
     cargo fmt --check
     cargo clippy --workspace --all-targets -- -D warnings
-    cargo test --workspace
+    just test
 
 # Runs last: sqlx-cli forces the next compile of the team package, so anything after it would
 # compile again.

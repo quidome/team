@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-mod common;
+use crate::common;
 
 use common::game_list::{M16_1, M16_2, Reader};
 use serde_json::{Value, json};

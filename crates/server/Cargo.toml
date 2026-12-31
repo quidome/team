@@ -5,6 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+# No tests in the doc comments: compiling them checks the queries again, against the database of the
+# tests, which has no tables (`just test`). There were none.
+[lib]
+doctest = false
+
 [dependencies]
 team_core = { path = "../core" }
 aes-gcm = "0.10"
