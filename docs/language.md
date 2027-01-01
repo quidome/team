@@ -18,6 +18,7 @@ stage adds, changes or removes words. Define meaning, not mechanics: no flags, p
 | team game | A game the team plays: a home game or an away game. The only duty of the team at a team game is drive, at an away game: the team never has the table or referee places of its own game (a club rule). | "Team game". Not "own game". |
 | home game / away game | A team game in the club's own hall / at another club. | Only for team games: a home game of another club team is a duty game, or just a game. |
 | duty game | A home game of another club team where the team has table or referee places. It does not depend on a team game: the team may play that weekend or not. | "Duty game". Not "possible duty game" when the team has places. |
+| ours / not ours | Ours: the events that concern the team: its games, its trainings, and the other games where the team has table or referee places or a player of the team still has a duty or an answer. Not ours: the other home games of the club. | Only as a choice on a screen. In text, say "team game" or "duty game". |
 | game list | The list of all games of the club, from the federation's data, that the tool reads. | Not "feed" in user-facing text. |
 | event | A training or a game. A duty is not an event; it belongs to a game. | "The next events". Not "activity", not "item". |
 | training | A training session of the team on a date. It exists, and counts, only when the coordinator opens a training day or adds a training. | |
