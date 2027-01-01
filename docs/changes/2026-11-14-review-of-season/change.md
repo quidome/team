@@ -1,8 +1,8 @@
 ---
 title: Review of the page "Season"
 type: review
-stage: design
-closure: checks      # set by /design
+stage: implement
+closure: review accept      # set by /design
 created: 2026-11-14
 ---
 
@@ -21,3 +21,5 @@ follows.
 | 2027-01-01 | discover | spec review: story 3 did not serve (the lighter rows were wrong for past duty games); corrected with the other notes, second review next |
 | 2027-01-01 | discover | second spec review: every story serves; its notes S8–S12 settled in the spec. Waits for the approval of the coordinator, and the words "Ours" and "Not ours" for `/vision` |
 | 2027-01-01 | design | the coordinator approved the spec and the words "Ours" and "Not ours"; ready for Design |
+| 2027-01-01 | design | the coordinator agreed on the architecture, the details, the five steps and the closure `review accept`; `technical.md` drafted, waits for approval |
+| 2027-01-01 | implement | the coordinator approved `technical.md`; ready for Implement. Closure `review accept`: the change is mostly what the coordinator sees and does, which the checks judge only in part |
