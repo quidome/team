@@ -110,12 +110,16 @@ label "Not entered".
 - [x] Step 2: the game list under "More"
 - [x] Step 3: the server says what is lighter and ours
 - [x] Step 4: one row for both pages
-- [ ] Step 5: one list with filters and a jump
+- [x] Step 5: one list with filters and a jump
 - [ ] All checks pass
 - [ ] `/review accept`, and the check on the phone
 
 ## Deviations
-None.
+- **Step 5, after a reload** SvelteKit sets the old scroll position after `afterNavigate`. The page goes to its place again in the next frame, before the browser paints.
+- **Step 5, the font**: `load` of "Season" waits for the font, at most 1 second. A font that comes after the opening changes the line breaks above today and moves the list.
+- **Step 5, "Month"** follows the scrolling with the scroll event and `placeInView()`, not with an `IntersectionObserver`: the headings stick, so an observer on them does not see which one is first. It is the same rule as for the filters and the return.
+- **Step 5, `overflow-anchor: none`** on the page: when a message shows above the list, the list moves down by its height, and the first line stays the first line.
+- **Step 5, low screen**: the top part scrolls away, but a message or the form of "Add training" still sticks below the header, so it is in view.
 
 ## Review findings
 <Written by `/review`. Under each finding the builder adds a dated line: fixed (how), or not

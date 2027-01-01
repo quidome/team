@@ -1,11 +1,10 @@
 <!--
-	Season (story A of start page and season): all events of the chosen season (the current one by
-	default, `?season=` in the address): the games of the team, the possible duty games, and the
-	training days and trainings, under a heading per week and per date. Labels of "What", "When"
-	and "Duties" narrow the list; the page opens with "Coming" at each visit. A tap on a training or
-	a game opens it, and a return from it keeps the labels and the place;
-	"Cancel" on a training day that is not opened, "Show cancelled", and "Add training" (only in the
-	current season).
+	Season: all events of the chosen season (the current one by default, `?season=` in the address) in
+	one list, earliest first, under a heading per week and per date. The current season opens at
+	today. The top part (`SeasonBar`) has the filters "Team" and "Type" and the jump to a month; the
+	messages, the hints and the form of "Add training" (only in the current season) show below it and
+	stay in view. A tap on a training or a game opens it, and a return from it keeps the filters and
+	the place. "Cancel" on a training day that is not opened.
 -->
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
@@ -20,19 +19,22 @@
 		type ScheduleGame,
 		type TrainingRow
 	} from '#lib/api/client.js';
-	import Labels from '#lib/components/Labels.svelte';
+	import SeasonBar from '#lib/components/SeasonBar.svelte';
 	import SeasonEvents from '#lib/components/SeasonEvents.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { goTo, goToDate, placeInView } from '#lib/place.js';
 	import { gameKey, keyOfOrigin, trainingKey } from '#lib/return.js';
 	import {
+		allEvents,
 		emptyLine,
 		keepForReturn,
-		parts,
-		startLabels,
+		monthsOf,
+		startFilters,
 		takeForReturn,
-		visible
+		visible,
+		type Filters
 	} from '#lib/season.js';
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -41,43 +43,62 @@
 	// on this page.
 	let answer = $derived(data.answer);
 
-	let labels = $state(startLabels());
+	const current = $derived(answer?.season === answer?.current_season);
+	let filters = $state(startFilters());
+	const events = $derived(answer ? allEvents(answer) : []);
+	const shown = $derived(visible(events, filters));
+	const months = $derived(monthsOf(shown));
+	/** The date of the first line below the top part, for "Month". */
+	let dateInView = $state<string | null>(null);
+
 	let busy = $state(false);
 	let error = $state<string | null>(null);
-
-	// The same setting as "Attendance" had, so a phone keeps its choice.
-	const showCancelledKey = 'team.attendance.showCancelled';
-	let showCancelled = $state(true);
-	onMount(() => {
-		try {
-			showCancelled = localStorage.getItem(showCancelledKey) !== 'false';
-		} catch {
-			// No storage: the default stays.
-		}
-	});
-	function setShowCancelled(value: boolean) {
-		showCancelled = value;
-		try {
-			localStorage.setItem(showCancelledKey, String(value));
-		} catch {
-			// No storage: only this visit.
-		}
-	}
 
 	let adding = $state(false);
 	let addDate = $state('');
 	let addStart = $state('');
 	let addEnd = $state('');
 
-	// Every visit, and every other season, starts with "Coming", no open form and no error; a return
-	// from a training or a game opened here keeps the labels and the place.
-	afterNavigate(({ from }) => {
+	// Every visit, and every other season, opens with the filters of the start at today (an earlier
+	// season at its first event), with no open form and no error; a return from a training or a game
+	// opened here keeps the filters and the place. `tick` and the scroll run before the browser
+	// paints the list, so it does not jump.
+	afterNavigate(async ({ from, type }) => {
 		const kept = answer ? takeForReturn(answer.season, keyOfOrigin(from)) : null;
-		labels = kept?.labels ?? startLabels();
-		if (kept) tick().then(() => window.scrollTo(0, kept.scrollY));
+		filters = kept?.filters ?? startFilters();
 		adding = false;
 		error = null;
+		await tick();
+		const start = () => {
+			if (kept?.place) goTo(kept.place);
+			else if (answer && current) goToDate(answer.today);
+			else window.scrollTo(0, 0);
+			follow();
+		};
+		start();
+		// After a reload SvelteKit sets the old scroll position later than this; the next frame is
+		// still before the browser paints.
+		if (type === 'enter') requestAnimationFrame(start);
 	});
+
+	/** "Month" follows the list. */
+	function follow() {
+		dateInView = placeInView()?.date ?? null;
+	}
+
+	/** Another filter: the list stays at the date in view. */
+	async function filter(chosen: Filters) {
+		const place = placeInView();
+		filters = chosen;
+		await tick();
+		if (place) goTo(place);
+		follow();
+	}
+
+	function jump(date: string) {
+		goToDate(date);
+		follow();
+	}
 
 	function message(failure: unknown): string {
 		return failure instanceof ApiError
@@ -95,7 +116,7 @@
 		error = null;
 		try {
 			if (!row.opened) await openTraining(row.date);
-			if (answer) keepForReturn(answer.season, trainingKey(row.date), labels, window.scrollY);
+			if (answer) keepForReturn(answer.season, trainingKey(row.date), filters, placeInView());
 			await goto(resolve('/training/[date]', { date: row.date }));
 		} catch (failure) {
 			error = message(failure);
@@ -117,9 +138,9 @@
 		}
 	}
 
-	/** A tap on a game: keep the labels and the place for the return. */
+	/** A tap on a game: keep the filters and the place for the return. */
 	function openGame(game: ScheduleGame) {
-		if (answer) keepForReturn(answer.season, gameKey(game.id), labels, window.scrollY);
+		if (answer) keepForReturn(answer.season, gameKey(game.id), filters, placeInView());
 	}
 
 	function startAdding() {
@@ -157,9 +178,23 @@
 		}
 	}
 
+	const noTrainings = $derived(
+		!events.some((event) => event.training) &&
+			filters.type !== 'games' &&
+			filters.team !== 'not_ours'
+	);
+	const notices = $derived(
+		adding || error !== null || answer?.games === 'team_needed' || noTrainings
+	);
+	// The day headings stick below the top part and the messages.
+	let barHeight = $state(0);
+	let noticesHeight = $state(0);
+
 	const field =
 		'h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 </script>
+
+<svelte:window onscroll={follow} onresize={follow} />
 
 <svelte:head>
 	<title>Season · Team</title>
@@ -177,134 +212,107 @@
 	</section>
 {:else}
 	{@const page = answer}
-	{@const current = page.season === page.current_season}
-	{@const empty = page.coming.length === 0 && page.past.length === 0}
-	<section class="space-y-6">
-		<div class="flex items-center justify-between gap-3">
-			<h1 class="text-2xl font-semibold tracking-tight">Season {page.season}</h1>
-			<Button href={resolve('/')} variant="ghost">Back</Button>
-		</div>
+	<section
+		class="[overflow-anchor:none]"
+		style:--bar="{barHeight}px"
+		style:--notices="{notices ? noticesHeight : 0}px"
+	>
+		<SeasonBar
+			bind:height={barHeight}
+			season={page.season}
+			seasons={page.seasons}
+			onSeason={chooseSeason}
+			onAdd={current ? startAdding : undefined}
+			{filters}
+			onFilters={filter}
+			{months}
+			today={current ? page.today : null}
+			{dateInView}
+			onJump={jump}
+		/>
 
-		{#if page.seasons.length > 1}
-			<label class="flex items-center gap-3 text-sm">
-				Season
-				<select
-					class="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-base shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					value={page.season}
-					onchange={(event) => chooseSeason(event.currentTarget.value)}
-					data-testid="season-choice"
-				>
-					{#each page.seasons as season (season)}
-						<option value={season}>{season}</option>
-					{/each}
-				</select>
-			</label>
-		{/if}
-
-		{#if page.games === 'team_needed'}
-			<p class="text-sm" data-testid="team-needed">
-				<a href={resolve('/')} class="font-medium underline underline-offset-4">
-					Choose the team to see its games.
-				</a>
-			</p>
-		{/if}
-
-		{#if adding}
-			<form
-				class="space-y-3 rounded-xl border bg-card p-4 shadow-xs"
-				onsubmit={add}
-				data-testid="add-training"
+		{#if notices}
+			<!-- Always in view, also when the page is at today. -->
+			<div
+				data-season-notices
+				data-testid="notices"
+				bind:offsetHeight={noticesHeight}
+				class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[2] -mx-4 max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] space-y-3 overflow-y-auto border-b bg-background px-4 py-3 [@media(min-height:500px)]:top-[calc(3.5rem+env(safe-area-inset-top)+var(--bar))] [@media(min-height:500px)]:max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--bar))]"
 			>
-				<h2 class="font-medium">Add training</h2>
-				<label class="block space-y-1">
-					<span class="text-sm">Date</span>
-					<input
-						class={field}
-						type="date"
-						bind:value={addDate}
-						onchange={dateChosen}
-						min={page.season_first_day}
-						max={page.season_last_day}
-						required
-					/>
-				</label>
-				<div class="grid grid-cols-2 gap-2">
-					<label class="block min-w-0 space-y-1">
-						<span class="text-sm">Start</span>
-						<input class={field} type="time" bind:value={addStart} required />
-					</label>
-					<label class="block min-w-0 space-y-1">
-						<span class="text-sm">End</span>
-						<input class={field} type="time" bind:value={addEnd} required />
-					</label>
-				</div>
-				{#if error}
+				{#if page.games === 'team_needed'}
+					<p class="text-sm" data-testid="team-needed">
+						<a href={resolve('/')} class="font-medium underline underline-offset-4">
+							Choose the team to see its games.
+						</a>
+					</p>
+				{/if}
+				{#if noTrainings}
+					<p class="text-sm text-muted-foreground" data-testid="no-trainings">
+						No training days or trainings this season. Add a weekly training in
+						<a href={resolve('/settings')} class="font-medium underline underline-offset-4"
+							>Settings</a
+						>.
+					</p>
+				{/if}
+				{#if adding}
+					<form class="space-y-3" onsubmit={add} data-testid="add-training">
+						<h2 class="font-medium">Add training</h2>
+						<label class="block space-y-1">
+							<span class="text-sm">Date</span>
+							<input
+								class={field}
+								type="date"
+								bind:value={addDate}
+								onchange={dateChosen}
+								min={page.season_first_day}
+								max={page.season_last_day}
+								required
+							/>
+						</label>
+						<div class="grid grid-cols-2 gap-2">
+							<label class="block min-w-0 space-y-1">
+								<span class="text-sm">Start</span>
+								<input class={field} type="time" bind:value={addStart} required />
+							</label>
+							<label class="block min-w-0 space-y-1">
+								<span class="text-sm">End</span>
+								<input class={field} type="time" bind:value={addEnd} required />
+							</label>
+						</div>
+						{#if error}
+							<p class="text-sm" role="alert">{error}</p>
+						{/if}
+						<div class="flex gap-2">
+							<Button type="submit" disabled={busy}>Save</Button>
+							<Button type="button" variant="ghost" onclick={() => (adding = false)}>Cancel</Button>
+						</div>
+					</form>
+				{:else if error}
 					<p class="text-sm" role="alert">{error}</p>
 				{/if}
-				<div class="flex gap-2">
-					<Button type="submit" disabled={busy}>Save</Button>
-					<Button type="button" variant="ghost" onclick={() => (adding = false)}>Cancel</Button>
-				</div>
-			</form>
-		{:else if current}
-			<Button onclick={startAdding}>Add training</Button>
+			</div>
 		{/if}
 
-		{#if error && !adding}
-			<p class="text-sm" role="alert">{error}</p>
-		{/if}
-
-		{#if !page.coming.some((event) => event.training) && !page.past.some((event) => event.training)}
-			<p class="text-sm text-muted-foreground" data-testid="no-trainings">
-				No training days or trainings this season. Add a weekly training in
-				<a href={resolve('/settings')} class="font-medium underline underline-offset-4">Settings</a
-				>.
-			</p>
-		{/if}
-
-		{#if empty}
-			<p class="text-sm text-muted-foreground" data-testid="season-empty">
+		{#if events.length === 0}
+			<p class="py-4 text-sm text-muted-foreground" data-testid="season-empty">
 				No games or trainings in {page.season} yet.
 			</p>
 		{:else}
-			<Labels bind:labels />
-			<label class="flex min-h-11 items-center gap-3 text-sm">
-				<input
-					type="checkbox"
-					role="switch"
-					class="size-5"
-					checked={showCancelled}
-					onchange={(event) => setShowCancelled(event.currentTarget.checked)}
-				/>
-				Show cancelled
-			</label>
-			{#each parts(labels) as part (part)}
-				{@const events = visible(
-					part === 'coming' ? page.coming : page.past,
-					labels,
-					showCancelled
-				)}
-				<section aria-labelledby="part-{part}" class="space-y-3" data-testid="part-{part}">
-					<h2 id="part-{part}" class="text-lg font-semibold tracking-tight">
-						{part === 'coming' ? 'Coming' : 'Past'}
-					</h2>
-					{#if events.length === 0}
-						<p class="text-sm text-muted-foreground" data-testid="part-empty">
-							{emptyLine(labels, part)}
-						</p>
-					{:else}
-						<SeasonEvents
-							{events}
-							{part}
-							{busy}
-							onOpen={open}
-							onCancel={cancel}
-							gameSeason={page.season}
-							onGame={openGame}
-						/>
-					{/if}
-				</section>
-			{/each}
+			{#if shown.length === 0}
+				<p class="py-4 text-sm text-muted-foreground" data-testid="no-events">
+					{emptyLine(filters, page.season)}
+				</p>
+			{/if}
+			<SeasonEvents
+				events={shown}
+				today={page.today}
+				showToday={current}
+				{busy}
+				onOpen={open}
+				onCancel={cancel}
+				gameSeason={page.season}
+				onGame={openGame}
+			/>
 		{/if}
 	</section>
 {/if}

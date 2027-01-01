@@ -2,7 +2,13 @@
 // These tests run after the tests of the start page (one database, in this order): Blue Drakes
 // M16 1 is chosen, with players and trainings from the earlier tests.
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectNoHorizontalScroll, watchConsole } from './helpers';
+import {
+	chooseFilter,
+	expectAccessible,
+	expectFilter,
+	expectNoHorizontalScroll,
+	watchConsole
+} from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -208,8 +214,6 @@ test('a game that cannot be found says so', async ({ page }) => {
 	await expect(page).toHaveURL(/\/season$/);
 });
 
-const label = (page: Page, name: string) =>
-	page.getByTestId('labels').getByRole('button', { name, exact: true });
 const row = (page: Page, id: number | string) =>
 	page.locator(`[data-testid="game"][data-id="${id}"]`);
 
@@ -219,6 +223,7 @@ test('the rows of "Season" show the places of the team and "Schedule not entered
 	const homes = (await comingGames(page)).filter(otherHomeGame);
 	// The game of the first test: entered, Table 2 of the team.
 	await page.goto('/season');
+	await chooseFilter(page, 'Team', 'All teams');
 	await expect(row(page, homes[0].id).getByTestId('game-places')).toHaveText('Table 2: open');
 	// A game with no place chosen.
 	await expect(row(page, homes[2].id).getByTestId('game-places')).toHaveText(
@@ -235,6 +240,7 @@ test('the rows of "Season" show the places of the team and "Schedule not entered
 		await expect(page.getByTestId('team-places')).toHaveText(`M16 1: ${chosen.join(', ')}`);
 	}
 	await page.goto('/season');
+	await chooseFilter(page, 'Team', 'All teams');
 	await expect(row(page, homes[1].id).getByTestId('game-places')).toHaveText(
 		'Referee 1: open · Table 1, 2: open, open · Schedule not entered'
 	);
@@ -246,81 +252,31 @@ test('the rows of "Season" show the places of the team and "Schedule not entered
 	await expectAccessible(page);
 });
 
-test('the walk through "Not entered" returns with the labels and without the game', async ({
+test('a game that no longer fits the filters is gone after a return, at the same place', async ({
 	page
 }) => {
 	const errors = watchConsole(page);
 	await page.goto('/season');
-	await label(page, 'Not entered').click();
-	const rows = page.getByTestId('part-coming').getByTestId('game');
-	const before = await rows.count();
-	expect(before).toBeGreaterThan(2);
-	await expect(page.getByTestId('part-coming').getByTestId('training-row')).toHaveCount(0);
-	for (const text of await rows.getByTestId('game-places').allTextContents())
-		expect(text).toMatch(/Schedule not entered$/);
-
-	// A tap on a game lower in the list opens it.
-	const game = rows.nth(2);
-	const id = await game.getAttribute('data-id');
-	await game.scrollIntoViewIfNeeded();
-	const scrolled = await page.evaluate(() => window.scrollY);
-	await game.getByTestId('game-link').click();
-	await expect(page).toHaveURL(new RegExp(`/game/2026-2027/${id}$`));
+	await chooseFilter(page, 'Team', 'Not ours');
+	const game = (await comingGames(page)).filter(otherHomeGame)[3];
+	const after = (await comingGames(page)).filter(otherHomeGame)[4];
+	await row(page, game.id).getByTestId('game-link').click();
+	await expect(page).toHaveURL(new RegExp(`/game/2026-2027/${game.id}$`));
 	await place(page, 'Referee 2').selectOption({ label: 'M16 1' });
 	await expect(page.getByTestId('team-places')).toHaveText('M16 1: Referee 2');
 	await page.getByRole('button', { name: 'Mark as entered' }).click();
 	await expect(page.getByTestId('mark-entered')).toHaveAttribute('data-done', 'true');
 
-	// "Back": the same labels and place, without that game.
+	// "Back": "Not ours" without that game, still near the place.
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(/\/season\?season=2026-2027$/);
-	await expect(label(page, 'Not entered')).toHaveAttribute('aria-pressed', 'true');
-	await expect(label(page, 'Coming')).toHaveAttribute('aria-pressed', 'true');
-	await expect(rows).toHaveCount(before - 1);
-	await expect(row(page, id!)).toHaveCount(0);
-	if (scrolled > 0) expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-
-	// The browser's back from a game keeps them too.
-	await rows.first().getByTestId('game-link').click();
-	await expect(page).toHaveURL(/\/game\//);
-	await page.goBack();
-	await expect(label(page, 'Not entered')).toHaveAttribute('aria-pressed', 'true');
+	await expectFilter(page, 'Team', 'Not ours');
+	await expect(row(page, game.id)).toHaveCount(0);
+	await expect(row(page, after.id)).toBeInViewport();
+	// It is ours now.
+	await chooseFilter(page, 'Team', 'Ours');
+	await expect(row(page, game.id)).toHaveCount(1);
 	expect(errors).toEqual([]);
-});
-
-test('"Entered" and "Open places" choose the games with those duties', async ({ page }) => {
-	const homes = (await comingGames(page)).filter(otherHomeGame);
-	const away = await findGame(page, awayGame);
-	await page.goto('/season');
-	const coming = page.getByTestId('part-coming');
-	const rows = coming.getByTestId('game');
-
-	await label(page, 'Entered').click();
-	await expect(row(page, homes[0].id)).toBeVisible();
-	await expect(row(page, homes[1].id)).toHaveCount(0);
-	await expect(row(page, away.id)).toHaveCount(0);
-	await expect(coming.getByTestId('training-row')).toHaveCount(0);
-	for (const text of await rows.getByTestId('game-places').allTextContents())
-		expect(text).not.toMatch(/Schedule not entered/);
-
-	await label(page, 'Entered').click();
-	await label(page, 'Open places').click();
-	await expect(row(page, homes[1].id)).toBeVisible();
-	await expect(row(page, away.id)).toBeVisible();
-	const none = (await comingGames(page)).find(
-		(game) => otherHomeGame(game) && (game.places as { open_places: number }).open_places === 0
-	);
-	expect(none, 'a home game without places of the team').toBeTruthy();
-	await expect(row(page, none!.id)).toHaveCount(0);
-	for (const text of await rows.getByTestId('game-places').allTextContents())
-		expect(text).toMatch(/open/);
-
-	// With "Games of the team" as well, only those games show.
-	await label(page, 'Games of the team').click();
-	await expect(row(page, homes[1].id)).toHaveCount(0);
-	await expect(row(page, away.id)).toBeVisible();
-	await expectAccessible(page);
-	await expectNoHorizontalScroll(page, 320);
 });
 
 type GameEvent = { date: string; game?: Game & { date: string; start_time?: string | null } };
@@ -849,13 +805,8 @@ test('a past duty game is marked as checked in the panel, and is lighter on "Sea
 	await page.request.put(`${api}/places/referee/2`, { ...origin, data: { team: 184 } });
 	try {
 		// Until the check it is normal on "Season", with the blue bar.
-		const openPast = () =>
-			page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true }).click();
-		const seasonRow = page
-			.getByTestId('part-past')
-			.locator(`[data-testid="game"][data-id="${game.id}"]`);
+		const seasonRow = page.locator(`[data-testid="game"][data-id="${game.id}"]`);
 		await page.goto('/season');
-		await openPast();
 		await expect(seasonRow).toHaveAttribute('data-look', 'normal');
 		await expect(seasonRow.getByTestId('game-bar')).toHaveCount(1);
 
@@ -871,7 +822,6 @@ test('a past duty game is marked as checked in the panel, and is lighter on "Sea
 		await expectNoHorizontalScroll(page, 320);
 
 		await page.goto('/season');
-		await openPast();
 		await expect(seasonRow.getByTestId('game-checked')).toHaveText('Checked');
 		await expect(seasonRow).toHaveAttribute('data-look', 'lighter');
 	} finally {

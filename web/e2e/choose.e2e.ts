@@ -3,7 +3,7 @@
 // which runs before the other logged-in tests; the logged-out tests do not touch the choice. The fake source (fake-source.mjs) knows
 // Blue Drakes' games and gives every other club a season with no games.
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectNoHorizontalScroll, watchConsole } from './helpers';
+import { chooseFilter, expectAccessible, expectNoHorizontalScroll, watchConsole } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -88,7 +88,8 @@ test('reading the game list again has no changes, and the games stay', async ({ 
 	await expect(page).toHaveURL(/\/more$/);
 
 	await page.goto('/season');
-	await expect(page.getByTestId('part-coming').getByTestId('game')).toHaveCount(23);
+	await chooseFilter(page, 'Team', 'All teams');
+	await expect(page.getByTestId('game')).toHaveCount(37);
 	await expect(page.getByRole('button', { name: 'Read the game list' })).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
@@ -161,85 +162,45 @@ test('a held-back and a failed reading show their warnings on the page "Game lis
 // The server's clock is 12 October 2026 (DEV_NOW): the games of M16 1 are 23 coming games (5 of
 // the team) and 14 past games, on "Season" (no trainings yet in these tests).
 test.describe('the games on "Season"', () => {
-	const label = (page: import('@playwright/test').Page, name: string) =>
-		page.getByTestId('labels').getByRole('button', { name, exact: true });
-	const coming = (page: import('@playwright/test').Page) =>
-		page.getByTestId('part-coming').getByTestId('game');
+	const games = (page: import('@playwright/test').Page) => page.getByTestId('game');
+	const teamGames = '[data-testid="game"][data-of-team="true"]';
 
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/season');
 	});
 
-	test('shows the coming games grouped by date, with the team marked', async ({ page }) => {
-		const days = page.getByTestId('part-coming').getByTestId('day');
-		await expect(days).toHaveCount(12);
-		await expect(days.first()).toHaveText('Sat 31 Oct');
-		await expect(coming(page)).toHaveCount(23);
-		const teamGames = page.locator('[data-testid="game"][data-of-team="true"]');
-		await expect(teamGames).toHaveCount(5);
-		await expect(teamGames.getByTestId('game-title')).toHaveText(
-			Array(5).fill(/^(Home game against|Away game at) /)
+	test('opens with the games of the team, past and coming', async ({ page }) => {
+		await expect(games(page)).toHaveCount(10);
+		await expect(page.locator(teamGames)).toHaveCount(10);
+		await expect(page.locator(teamGames).getByTestId('game-title')).toHaveText(
+			Array(10).fill(/^(Home game against|Away game at) /)
 		);
 	});
 
 	test('a game without a known start time says so, last in its day', async ({ page }) => {
-		const firstDay = page.getByRole('region', { name: 'Sat 31 Oct' }).getByTestId('game');
-		await expect(firstDay).toHaveCount(4);
-		await expect(firstDay.first()).toContainText('14:30');
-		await expect(firstDay.last()).toContainText('time not known yet');
-		await expect(firstDay.last()).toContainText('Blue Drakes X12 1');
+		await chooseFilter(page, 'Team', 'All teams');
+		const day = page.getByRole('region', { name: 'Sat 31 Oct' }).getByTestId('game');
+		await expect(day).toHaveCount(4);
+		await expect(day.first()).toContainText('14:30');
+		await expect(day.last()).toContainText('time not known yet');
+		await expect(day.last()).toContainText('Blue Drakes X12 1');
 	});
 
-	test('the labels show games of the team or possible duty games', async ({ page }) => {
-		await label(page, 'Games of the team').click();
-		await expect(coming(page)).toHaveCount(5);
-		await expect(page.locator('[data-testid="game"][data-of-team="false"]')).toHaveCount(0);
-
-		await label(page, 'Games of the team').click();
-		await label(page, 'Possible duty games').click();
-		await expect(coming(page)).toHaveCount(18);
-		await expect(page.locator('[data-testid="game"][data-of-team="true"]')).toHaveCount(0);
-
-		// Both labels of one group add up.
-		await label(page, 'Games of the team').click();
-		await expect(coming(page)).toHaveCount(23);
-	});
-
-	test('past games show with "Past"', async ({ page }) => {
-		await expect(page.getByTestId('part-past')).toHaveCount(0);
-		await label(page, 'Past').click();
-		await expect(page.getByTestId('part-past').getByTestId('game')).toHaveCount(14);
-		await expect(page.getByTestId('game')).toHaveCount(37);
-		await label(page, 'Past').click();
-		await expect(page.getByTestId('game')).toHaveCount(23);
-	});
-
-	test('labels that leave no games say so', async ({ page }) => {
-		// As from mid-December, when the team has no coming games until the second half appears.
-		await page.route('**/api/season*', async (route) => {
-			const response = await route.fetch();
-			const body = await response.json();
-			body.coming = body.coming.filter(
-				(event: { game?: { reason: string } }) => event.game?.reason === 'duty'
-			);
-			await route.fulfill({ response, json: body });
-		});
-		await page.goto('/season');
-		await expect(coming(page)).toHaveCount(18);
-		await label(page, 'Games of the team').click();
-		await expect(coming(page)).toHaveCount(0);
-		await expect(page.getByTestId('part-coming').getByTestId('part-empty')).toHaveText(
-			'No coming games of the team.'
-		);
-		await label(page, 'Past').click();
-		await expect(page.getByTestId('part-past').getByTestId('game')).toHaveCount(5);
+	test('"Team" shows ours, not ours or all', async ({ page }) => {
+		await chooseFilter(page, 'Team', 'Not ours');
+		await expect(games(page)).toHaveCount(27);
+		await expect(page.locator(teamGames)).toHaveCount(0);
+		await chooseFilter(page, 'Team', 'All teams');
+		await expect(games(page)).toHaveCount(37);
+		await chooseFilter(page, 'Team', 'Ours');
+		await expect(games(page)).toHaveCount(10);
 	});
 
 	test('is accessible, has no console errors and fits a small phone', async ({ page }) => {
 		const errors = watchConsole(page);
 		await page.reload();
-		await label(page, 'Past').click();
-		await expect(page.getByTestId('game')).toHaveCount(37);
+		await chooseFilter(page, 'Team', 'All teams');
+		await expect(games(page)).toHaveCount(37);
 		await expectAccessible(page);
 		await expectNoHorizontalScroll(page, 320);
 		expect(errors).toEqual([]);
@@ -249,11 +210,8 @@ test.describe('the games on "Season"', () => {
 		for (const colorScheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme });
 			await page.reload();
-			await expect(coming(page)).toHaveCount(23);
-			await page.screenshot({
-				path: `test-results/look/season-${colorScheme}.png`,
-				fullPage: true
-			});
+			await expect(games(page)).toHaveCount(10);
+			await page.screenshot({ path: `test-results/look/season-${colorScheme}.png` });
 		}
 	});
 });
@@ -292,17 +250,17 @@ test('the coordinator changes the team later', async ({ page }) => {
 	// The games follow the new team: on "Season" its games are the team games now.
 	await page.goto('/season');
 	const teamGames = page.locator('[data-testid="game"][data-of-team="true"]');
-	await expect(teamGames).toHaveCount(5);
+	await expect(teamGames.first()).toBeVisible();
 	// The rows name only the opponent: the server says which games they are.
 	const season = await (await page.request.get('/api/season')).json();
 	type Row = { game?: { id: number; home: string; away: string } };
-	const ofNewTeam = season.coming
+	const ofNewTeam = [...season.past, ...season.coming]
 		.map((event: Row) => event.game)
 		.filter((game: Row['game']) => game && [game.home, game.away].includes('Blue Drakes M16 2'))
 		.map((game: NonNullable<Row['game']>) => String(game.id));
-	expect(ofNewTeam).toHaveLength(5);
-	expect(await teamGames.evaluateAll((rows) => rows.map((row) => row.dataset.id))).toEqual(
-		ofNewTeam
+	expect(ofNewTeam.length).toBeGreaterThan(5);
+	expect((await teamGames.evaluateAll((rows) => rows.map((row) => row.dataset.id))).sort()).toEqual(
+		ofNewTeam.sort()
 	);
 });
 
