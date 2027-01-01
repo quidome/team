@@ -36,3 +36,18 @@ export async function expectNoHorizontalScroll(page: Page, width: number) {
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** Chooses `option` in the list "Team" or "Type" of the page "Season". */
+export async function chooseFilter(page: Page, list: 'Team' | 'Type', option: string) {
+	await page
+		.getByTestId('season-bar')
+		.getByLabel(list, { exact: true })
+		.selectOption({ label: option });
+}
+
+/** The chosen option of a list in the top part of "Season". */
+export async function expectFilter(page: Page, list: 'Team' | 'Type', option: string) {
+	await expect(
+		page.getByTestId('season-bar').getByLabel(list, { exact: true }).locator('option:checked')
+	).toHaveText(option);
+}

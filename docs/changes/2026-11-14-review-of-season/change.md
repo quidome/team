@@ -2,7 +2,7 @@
 title: Review of the page "Season"
 type: review
 stage: implement
-closure: review accept      # set by /design
+closure: review build + accept      # set by /design
 created: 2026-11-14
 ---
 
@@ -23,3 +23,4 @@ follows.
 | 2027-01-01 | design | the coordinator approved the spec and the words "Ours" and "Not ours"; ready for Design |
 | 2027-01-01 | design | the coordinator agreed on the architecture, the details, the five steps and the closure `review accept`; `technical.md` drafted, waits for approval |
 | 2027-01-01 | implement | the coordinator approved `technical.md`; ready for Implement. Closure `review accept`: the change is mostly what the coordinator sees and does, which the checks judge only in part |
+| 2027-01-01 | implement | all five steps built; the trial of the opening passed on the phone of the coordinator. Closure raised to `review build + accept`: step 5 met two surprises (the scroll position after a reload, a late font; see Deviations) |

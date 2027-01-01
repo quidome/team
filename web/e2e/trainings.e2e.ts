@@ -34,22 +34,21 @@ test('a Tuesday weekly training is in "Next" on the start page', async ({ page }
 	expect(errors).toEqual([]);
 });
 
-const pastLabel = (page: import('@playwright/test').Page) =>
-	page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true });
-
 test('the list of the season, and a tap on a row opens the training', async ({ page }) => {
 	const errors = watchConsole(page);
 	await page.goto('/season');
-	await pastLabel(page).click();
-	const coming = page.getByTestId('part-coming').getByTestId('training-row');
-	const past = page.getByTestId('part-past').getByTestId('training-row');
-	await expect(coming.first()).toHaveAttribute('data-date', '2026-10-13');
-	await expect(past.first()).toHaveAttribute('data-date', '2026-10-06');
-	await expect(past.first().getByTestId('training-status')).toHaveText('Not opened');
+	await expect(page.getByTestId('training-row').first()).toBeAttached();
+	const dates = await page
+		.getByTestId('training-row')
+		.evaluateAll((rows) => rows.map((row) => row.dataset.date));
+	expect(dates).toEqual([...dates].sort());
+	expect(dates).toContain('2026-10-13');
+	const past = page.locator('[data-testid="training-row"][data-date="2026-10-06"]');
+	await expect(past.getByTestId('training-status')).toHaveText('Not opened');
 	await expectAccessible(page);
 	await expectNoHorizontalScroll(page, 320);
 
-	await past.first().getByRole('button').first().click();
+	await past.getByRole('button').first().click();
 	await expect(page).toHaveURL(/\/training\/2026-10-06$/);
 	await expect(page.getByTestId('training-heading')).toHaveText('Tue 6 Oct · 19:45–21:00');
 	await expect(page.getByTestId('training-top')).toHaveText('All there');
@@ -57,28 +56,22 @@ test('the list of the season, and a tap on a row opens the training', async ({ p
 	await expectAccessible(page);
 	await expectNoHorizontalScroll(page, 320);
 
-	// "Back" goes to "Season" of the training's season, with "Past" still on.
+	// "Back" goes to "Season" of the training's season.
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(/\/season\?season=2026-2027$/);
-	await expect(pastLabel(page)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('[data-date="2026-10-06"]').getByTestId('training-status')).toHaveText(
 		'All there'
 	);
 	expect(errors).toEqual([]);
 });
 
-test('"Cancel training" on a day that is not opened, and "Show cancelled"', async ({ page }) => {
+test('"Cancel training" on a day that is not opened shows "Cancelled"', async ({ page }) => {
 	const errors = watchConsole(page);
 	await page.goto('/season');
 	const tuesday = page.locator('[data-testid="training-row"][data-date="2026-10-20"]');
 	await tuesday.getByRole('button', { name: 'Cancel training of Tue 20 Oct' }).click();
 	await expect(tuesday.getByTestId('training-status')).toHaveText('Cancelled');
-	await page.getByLabel('Show cancelled').uncheck();
-	await expect(tuesday).toHaveCount(0);
 	await page.reload();
-	await expect(page.getByLabel('Show cancelled')).not.toBeChecked();
-	await expect(tuesday).toHaveCount(0);
-	await page.getByLabel('Show cancelled').check();
 	await expect(tuesday.getByTestId('training-status')).toHaveText('Cancelled');
 	expect(errors).toEqual([]);
 });
@@ -363,7 +356,6 @@ test('"Mark as checked" and "Undo" on a training, in the panel at the top', asyn
 
 	// "Season" shows it on the row.
 	await page.goto('/season');
-	await pastLabel(page).click();
 	await expect(
 		page
 			.locator('[data-testid="training-row"][data-date="2026-10-06"]')
@@ -604,7 +596,6 @@ test.describe('the overview', () => {
 			['2026-09-22', '7 training days not opened']
 		]) {
 			await page.goto('/season');
-			await page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true }).click();
 			await page
 				.locator(`[data-testid="training-row"][data-date="${date}"]`)
 				.getByRole('button')

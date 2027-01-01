@@ -12,6 +12,7 @@
 	import { countText } from '#lib/attendance.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { hasTeamPlaces, placesWarnings, rowPlacesText } from '#lib/duties.js';
+	import { gameKey, trainingKey } from '#lib/return.js';
 	import { formatDay } from '#lib/schedule.js';
 	import { gameTitle } from '#lib/start.js';
 	import { checkedText, statusText } from '#lib/trainings.js';
@@ -55,6 +56,7 @@
 		class={['border-b', ofTeam && 'rounded-lg border-b-transparent bg-team-soft']}
 		data-testid="game"
 		data-id={game.id}
+		data-place={gameKey(game.id)}
 		data-of-team={ofTeam}
 		data-look={event.look}
 	>
@@ -123,6 +125,7 @@
 		class="flex items-center border-b"
 		data-testid="training-row"
 		data-date={row.date}
+		data-place={trainingKey(row.date)}
 		data-look={event.look}
 	>
 		<button
