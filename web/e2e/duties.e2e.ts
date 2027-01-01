@@ -833,7 +833,7 @@ test('under a corrected place the note is of the player who did it', async ({ pa
 	await expect(table2.getByTestId('place-clash')).toHaveText(['also Table 13:00']);
 });
 
-test('a past duty game is marked as checked in the panel, and shows "· Checked" on "Season"', async ({
+test('a past duty game is marked as checked in the panel, and is lighter on "Season"', async ({
 	page
 }) => {
 	const season = await (await page.request.get('/api/season')).json();
@@ -848,6 +848,17 @@ test('a past duty game is marked as checked in the panel, and shows "· Checked"
 	const api = `/api/games/2026-2027/${game.id}`;
 	await page.request.put(`${api}/places/referee/2`, { ...origin, data: { team: 184 } });
 	try {
+		// Until the check it is normal on "Season", with the blue bar.
+		const openPast = () =>
+			page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true }).click();
+		const seasonRow = page
+			.getByTestId('part-past')
+			.locator(`[data-testid="game"][data-id="${game.id}"]`);
+		await page.goto('/season');
+		await openPast();
+		await expect(seasonRow).toHaveAttribute('data-look', 'normal');
+		await expect(seasonRow.getByTestId('game-bar')).toHaveCount(1);
+
 		await page.goto(`/game/2026-2027/${game.id}`);
 		const row = page.getByTestId('mark-duty-checked');
 		await expect(row).toHaveAttribute('data-done', 'false');
@@ -860,13 +871,9 @@ test('a past duty game is marked as checked in the panel, and shows "· Checked"
 		await expectNoHorizontalScroll(page, 320);
 
 		await page.goto('/season');
-		await page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true }).click();
-		await expect(
-			page
-				.getByTestId('part-past')
-				.locator(`[data-testid="game"][data-id="${game.id}"]`)
-				.getByTestId('game-checked')
-		).toHaveText('· Checked');
+		await openPast();
+		await expect(seasonRow.getByTestId('game-checked')).toHaveText('Checked');
+		await expect(seasonRow).toHaveAttribute('data-look', 'lighter');
 	} finally {
 		await page.request.delete(`${api}/checked`, origin);
 		await page.request.put(`${api}/places/referee/2`, { ...origin, data: { team: null } });

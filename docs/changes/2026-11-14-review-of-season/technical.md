@@ -61,7 +61,7 @@ label "Not entered".
 
 ### Step 4: One row for both pages
 - **Goal**: requirement 4.
-- **Changes**: `StartEventRow.svelte` becomes `EventRow.svelte` (the old `EventRow` goes), with `onCancel` and `onGame` as optional props; no bar when the game has no places of the team; `rowPlacesText` leaves "Schedule not entered" out for a past game without a place of the team. `SeasonEvents` uses it. `gameTitle` takes an `EventView`.
+- **Changes**: `StartEventRow.svelte` becomes `EventRow.svelte` (the old `EventRow` goes), with `onCancel`, `onGame` and `gameHref` (the address of the game: each page has its own "Back") as optional props, and `past`; no bar when the game has no places of the team; `rowPlacesText` leaves "Schedule not entered" out for a past game without a place of the team. `SeasonEvents` uses it. `gameTitle` takes an `EventView`.
 - **Tests** (`season.e2e.ts`, and the tests in `checked`, `duties`, `not-played`, `game-attendance` that read a row of "Season"): a home and an away game, a duty game, a game that is not ours, a cancelled training, "Cancel"; a past duty game filled but not checked is normal, after "Mark as checked" lighter.
 
 ### Step 5: One list with filters and a jump
@@ -109,7 +109,7 @@ label "Not entered".
 - [x] Step 1: the start page keeps the open list
 - [x] Step 2: the game list under "More"
 - [x] Step 3: the server says what is lighter and ours
-- [ ] Step 4: one row for both pages
+- [x] Step 4: one row for both pages
 - [ ] Step 5: one list with filters and a jump
 - [ ] All checks pass
 - [ ] `/review accept`, and the check on the phone

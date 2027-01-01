@@ -127,11 +127,18 @@ export function placesWarnings(game: Pick<ScheduleGame, 'in_list' | 'places'>): 
 	return warnings;
 }
 
+/** The team has a place at the game: a table or referee place, or a driver. */
+export function hasTeamPlaces(view: PlacesView | null | undefined): boolean {
+	return !!view && (!!view.schedule?.of_team.length || !!view.drivers?.places.length);
+}
+
 /** The places on the row of a game: the places of the team (`placesText`), then "· Schedule not
  * entered" while the schedule of a game that needs it is not entered; with no place chosen at all
- * only "Schedule not entered". */
-export function rowPlacesText(view: PlacesView): string {
+ * only "Schedule not entered". A `past` game without a place of the team does not say "Schedule not
+ * entered": nothing is left to do for it. */
+export function rowPlacesText(view: PlacesView, past = false): string {
 	const chosen = view.schedule?.places.some((place) => place.team) ?? false;
+	if (past && !hasTeamPlaces(view)) return chosen || !view.not_entered ? placesText(view) : '';
 	if (view.not_entered && !chosen) {
 		return view.drivers
 			? `Schedule not entered · ${driversText(view.drivers)}`

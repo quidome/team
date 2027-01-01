@@ -89,6 +89,33 @@ test('"Past" with "Coming" shows two parts, past newest first', async ({ page })
 	await expect(past).toBeVisible();
 });
 
+test('the rows are those of the start page', async ({ page }) => {
+	await page.goto('/season');
+	await label(page, 'Past').click();
+	const coming = page.getByTestId('part-coming');
+	// A game of the team: home or away with its opponent, the hall, and the orange bar.
+	const ofTeam = page.locator('[data-testid="game"][data-of-team="true"]');
+	for (const title of [/^Home game against /, /^Away game at /]) {
+		const row = ofTeam.filter({ has: page.getByTestId('game-title').filter({ hasText: title }) });
+		await expect(row.first().getByTestId('game-bar')).toHaveCount(1);
+	}
+	// A game that is not ours: the two teams and no bar.
+	const other = coming.locator('[data-testid="game"][data-of-team="false"]').first();
+	await expect(other.getByTestId('game-title')).toHaveText(/ – /);
+	await expect(other.getByTestId('game-bar')).toHaveCount(0);
+	await expect(other.getByTestId('game-places')).toHaveText('Schedule not entered');
+	// In the past nothing is left to do for it: lighter, without "Schedule not entered".
+	const before = page
+		.getByTestId('part-past')
+		.locator('[data-testid="game"][data-of-team="false"]')
+		.first();
+	await expect(before).toHaveAttribute('data-look', 'lighter');
+	await expect(before).not.toContainText('Schedule not entered');
+	await expect(before.getByTestId('game-bar')).toHaveCount(0);
+	await expectAccessible(page);
+	await expectNoHorizontalScroll(page, 320);
+});
+
 test('a combination with no events says so', async ({ page }) => {
 	// The fake source has past possible duty games; this answer has none.
 	await page.route('**/api/season', async (route) => {
@@ -152,6 +179,8 @@ test('"Cancel" on a training day not opened, and "Show cancelled"', async ({ pag
 	const row = page.locator('[data-testid="training-row"][data-date="2026-12-01"]');
 	await row.getByRole('button', { name: 'Cancel training of Tue 1 Dec' }).click();
 	await expect(row.getByTestId('training-status')).toHaveText('Cancelled');
+	await expect(row).toHaveAttribute('data-look', 'lighter');
+	await expect(row.getByRole('button', { name: /^Cancel/ })).toHaveCount(0);
 
 	await page.getByRole('switch', { name: 'Show cancelled' }).uncheck();
 	await expect(row).toHaveCount(0);
@@ -184,6 +213,7 @@ test('after a reading on the page "Game list", "Season" shows the new games', as
 	await page.getByRole('button', { name: 'Read the game list' }).click();
 	await expect(page.getByTestId('reading-result')).toBeVisible();
 	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(/\/more$/);
 	await page.getByRole('link', { name: 'Back' }).click();
 	await page.getByTestId('team-links').getByRole('link', { name: 'Season' }).click();
 	await expect(page.getByTestId('part-coming').getByText('Read again')).toBeVisible();

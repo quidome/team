@@ -3,6 +3,7 @@
 	date, each row an `EventRow`.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { EventView, ScheduleGame, TrainingRow } from '#lib/api/client.js';
 	import EventRow from '#lib/components/EventRow.svelte';
 	import { formatDay } from '#lib/schedule.js';
@@ -51,9 +52,22 @@
 					>
 						{formatDay(day.date)}
 					</h4>
-					<ul class="space-y-2">
+					<ul>
 						{#each day.events as event (event.game ? `g${event.game.id}` : `t${event.date}`)}
-							<EventRow {event} {busy} {onOpen} {onCancel} {gameSeason} {onGame} />
+							<EventRow
+								{event}
+								{busy}
+								past={part === 'past'}
+								{onOpen}
+								{onCancel}
+								gameHref={event.game
+									? resolve('/game/[season]/[id]', {
+											season: gameSeason,
+											id: String(event.game.id)
+										})
+									: undefined}
+								{onGame}
+							/>
 						{/each}
 					</ul>
 				</section>

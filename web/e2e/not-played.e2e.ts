@@ -42,10 +42,10 @@ test('"Mark as not played" closes the list, keeps it changeable, and "Undo" brin
 	);
 	await row.getByRole('button', { name: /^Coming/ }).click();
 
-	// The row on "Season" shows "· Not played" and no count.
+	// The row on "Season" shows "Not played" and no count.
 	await page.goto('/season');
 	const seasonRow = page.locator(`[data-testid="game"][data-id="${AWAY_7_NOV}"]`);
-	await expect(seasonRow.getByTestId('game-not-played')).toHaveText('· Not played');
+	await expect(seasonRow.getByTestId('game-not-played')).toHaveText('Not played');
 	await expect(seasonRow.getByTestId('game-count')).toHaveCount(0);
 
 	await page.goto(gamePage(AWAY_7_NOV));
