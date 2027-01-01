@@ -41,7 +41,7 @@ test('the start page shows the team and the date, the open items, the events and
 		'More'
 	]);
 	// The old parts are gone.
-	await expect(page.getByTestId('game-list-card')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Read the game list' })).toHaveCount(0);
 	await expect(page.getByTestId('training-card')).toHaveCount(0);
 	await expect(page.getByTestId('unseen-changes')).toHaveCount(0);
 	await expectAccessible(page);
@@ -68,7 +68,7 @@ test('the open items of the game list show their words', async ({ page }) => {
 	]);
 	await expect(page.locator('[data-kind="reading_held_back"]')).toHaveAttribute(
 		'href',
-		'/season#game-list'
+		'/game-list?from=start'
 	);
 });
 

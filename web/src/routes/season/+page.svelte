@@ -5,7 +5,7 @@
 	and "Duties" narrow the list; the page opens with "Coming" at each visit. A tap on a training or
 	a game opens it, and a return from it keeps the labels and the place;
 	"Cancel" on a training day that is not opened, "Show cancelled", and "Add training" (only in the
-	current season). The current season has the "Game list" card.
+	current season).
 -->
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
@@ -21,7 +21,6 @@
 		type TrainingRow
 	} from '#lib/api/client.js';
 	import Labels from '#lib/components/Labels.svelte';
-	import ReadGameList from '#lib/components/ReadGameList.svelte';
 	import SeasonEvents from '#lib/components/SeasonEvents.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { gameKey, keyOfOrigin, trainingKey } from '#lib/return.js';
@@ -38,15 +37,13 @@
 
 	let { data }: PageProps = $props();
 
-	// From the load (another season in the address loads again); replaced after a reading or a
-	// cancel on this page, without loading the page again: that would build the "Game list" card
-	// again and lose its result line.
+	// From the load (another season in the address loads again); replaced after a cancel
+	// on this page.
 	let answer = $derived(data.answer);
 
 	let labels = $state(startLabels());
 	let busy = $state(false);
 	let error = $state<string | null>(null);
-	let loadError = $state(false);
 
 	// The same setting as "Attendance" had, so a phone keeps its choice.
 	const showCancelledKey = 'team.attendance.showCancelled';
@@ -80,7 +77,6 @@
 		if (kept) tick().then(() => window.scrollTo(0, kept.scrollY));
 		adding = false;
 		error = null;
-		loadError = false;
 	});
 
 	function message(failure: unknown): string {
@@ -91,16 +87,6 @@
 
 	function chooseSeason(season: string) {
 		goto(resolve(`/season?season=${encodeURIComponent(season)}`));
-	}
-
-	/** The events again, for example after a good reading. */
-	async function reload() {
-		try {
-			answer = await loadSeason(fetch, answer?.season);
-			loadError = false;
-		} catch {
-			loadError = true;
-		}
 	}
 
 	/** A tap on a training: open it when it is not opened yet, then show it. */
@@ -213,24 +199,6 @@
 					{/each}
 				</select>
 			</label>
-		{/if}
-
-		{#if data.readings}
-			<div
-				id="game-list"
-				class="scroll-mt-20 rounded-xl border bg-card p-5 shadow-xs"
-				data-testid="game-list-card"
-			>
-				<h2 class="mb-3 font-medium">Game list</h2>
-				{#key data.readings}
-					<ReadGameList readings={data.readings} onRead={reload} />
-				{/key}
-			</div>
-		{/if}
-		{#if loadError}
-			<p class="text-sm" role="alert" data-testid="season-load-error">
-				The new games could not be loaded. Load the page again.
-			</p>
 		{/if}
 
 		{#if page.games === 'team_needed'}

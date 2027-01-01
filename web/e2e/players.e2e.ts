@@ -19,15 +19,22 @@ test('the start page links to attendance, duties and "More" with the team, playe
 	await expect(links.getByRole('link', { name: 'Attendance' })).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Duties' })).toBeVisible();
 	await links.getByRole('link', { name: 'More' }).click();
-	await expect(page.getByTestId('more-links').getByRole('link')).toHaveCount(3);
+	await expect(page.getByTestId('more-links').getByRole('link')).toHaveCount(4);
 });
 
-test('"More" has the team, the players and the settings, and "Back" returns', async ({ page }) => {
+test('"More" has the team, the players, the settings and the game list, and "Back" returns', async ({
+	page
+}) => {
 	const errors = watchConsole(page);
 	await page.goto('/more');
 	await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
 	const links = page.getByTestId('more-links');
-	await expect(links.getByRole('link')).toHaveText(['Team ›', 'Players ›', 'Settings ›']);
+	await expect(links.getByRole('link')).toHaveText([
+		'Team ›',
+		'Players ›',
+		'Settings ›',
+		'Game list ›'
+	]);
 	await expectAccessible(page);
 	await expectNoHorizontalScroll(page, 320);
 

@@ -63,8 +63,8 @@ test('the coordinator finds the club and chooses the team', async ({ page }) => 
 	await expect(next.locator('[data-testid="game"][data-of-team="true"]')).toHaveCount(1);
 	await expectAccessible(page);
 
-	// The "Game list" card is on "Season".
-	await page.goto('/season');
+	// The last reading is on the page "Game list".
+	await page.goto('/game-list');
 	await expect(page.getByTestId('last-read')).toHaveText(
 		/^Last read: \w{3} \d{1,2} \w+ \d{4} \d{2}:\d{2}$/
 	);
@@ -73,21 +73,27 @@ test('the coordinator finds the club and chooses the team', async ({ page }) => 
 
 test('reading the game list again has no changes, and the games stay', async ({ page }) => {
 	const errors = watchConsole(page);
-	await page.goto('/season');
-	const games = page.getByTestId('part-coming').getByTestId('game');
+	await page.goto('/more');
+	await page.getByTestId('more-links').getByRole('link', { name: 'Game list' }).click();
+	await expect(page).toHaveURL(/\/game-list$/);
+	await expect(page.getByRole('heading', { name: 'Game list' })).toBeVisible();
 	await expect(page.getByTestId('last-read')).toBeVisible();
 	await expect(page.getByTestId('reading-result')).toHaveCount(0);
-	await expect(games).toHaveCount(23);
 	await page.getByRole('button', { name: 'Read the game list' }).click();
 	await expect(page.getByTestId('reading-result')).toHaveText('No changes');
-	await expect(games).toHaveCount(23);
 	await expect(page.getByRole('button', { name: 'Read the game list' })).toBeEnabled();
 	await expectAccessible(page);
 	await expectNoHorizontalScroll(page, 320);
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(/\/more$/);
+
+	await page.goto('/season');
+	await expect(page.getByTestId('part-coming').getByTestId('game')).toHaveCount(23);
+	await expect(page.getByRole('button', { name: 'Read the game list' })).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
-test('after 3 nights without a good reading the card says the games may be out of date', async ({
+test('after 3 nights without a good reading the page says the games may be out of date', async ({
 	page
 }) => {
 	// The fake source never fails, so the answer of the latest readings is replaced (story 5).
@@ -96,7 +102,7 @@ test('after 3 nights without a good reading the card says the games may be out o
 		const latest = await (await route.fetch()).json();
 		await route.fulfill({ json: { ...latest, out_of_date_since: '2026-10-09T01:00:05Z' } });
 	});
-	await page.goto('/season');
+	await page.goto('/game-list');
 	const warning = page.getByTestId('out-of-date');
 	await expect(warning).toHaveText('The games may be out of date since Fri 9 October 2026 03:00.');
 	await expect(warning).toHaveAttribute('role', 'alert');
@@ -109,19 +115,47 @@ test('after 3 nights without a good reading the card says the games may be out o
 	expect(errors).toEqual([]);
 });
 
-test('the open item of the game list goes to its card on "Season"', async ({ page }) => {
+test('the open items of the game list open its page, and "Back" returns to the start page', async ({
+	page
+}) => {
 	// The server reads well each time, so its answer is replaced.
+	let items: object[] = [{ kind: 'out_of_date', since: '2026-10-09' }];
 	await page.route('**/api/start', async (route) => {
 		const start = await (await route.fetch()).json();
-		start.open_items = [{ kind: 'out_of_date', since: '2026-10-09' }];
+		start.open_items = items;
 		await route.fulfill({ json: start });
 	});
 	await page.goto('/');
 	const item = page.getByTestId('open-item');
 	await expect(item).toHaveText('The games may be out of date since Fri 9 Oct.');
 	await item.click();
-	await expect(page).toHaveURL(/\/season#game-list$/);
-	await expect(page.getByTestId('game-list-card')).toBeInViewport();
+	await expect(page).toHaveURL(/\/game-list\?from=start$/);
+	await expect(page.getByRole('button', { name: 'Read the game list' })).toBeVisible();
+
+	items = [{ kind: 'reading_held_back' }];
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(item).toHaveText('The last reading of the game list was held back.');
+	await item.click();
+	await expect(page).toHaveURL(/\/game-list\?from=start$/);
+});
+
+test('a held-back and a failed reading show their warnings on the page "Game list"', async ({
+	page
+}) => {
+	await page.route('**/api/readings/latest', async (route) => {
+		const answer = await (await route.fetch()).json();
+		const held = { ...answer.latest, result: 'held_back' };
+		held.hold = { reason: 'far_fewer', now: 3, before: 40 };
+		const failed = { ...answer.latest, result: 'failed', error: 'source_unavailable' };
+		await route.fulfill({ json: { ...answer, latest: failed, held_back: held } });
+	});
+	await page.goto('/game-list');
+	await expect(page.getByTestId('reading-failed')).toContainText('The last reading failed: ');
+	await expect(page.getByTestId('reading-held-back')).toContainText('(3 instead of 40)');
+	await expect(page.getByRole('button', { name: 'These games are really gone' })).toBeVisible();
+	await expectAccessible(page);
+	await expectNoHorizontalScroll(page, 320);
 });
 
 // The server's clock is 12 October 2026 (DEV_NOW): the games of M16 1 are 23 coming games (5 of
@@ -197,19 +231,6 @@ test.describe('the games on "Season"', () => {
 		);
 		await label(page, 'Past').click();
 		await expect(page.getByTestId('part-past').getByTestId('game')).toHaveCount(5);
-	});
-
-	test('games that cannot be loaded after a reading do not look like a failed reading', async ({
-		page
-	}) => {
-		// Only the load after the tap fails: the page has loaded its games first.
-		await expect(coming(page)).toHaveCount(23);
-		await page.route('**/api/season*', (route) => route.fulfill({ status: 500, json: {} }));
-		await page.getByRole('button', { name: 'Read the game list' }).click();
-		await expect(page.getByTestId('reading-result')).toHaveText('No changes');
-		await expect(page.getByTestId('season-load-error')).toBeVisible();
-		await expect(page.getByText('Something went wrong')).toHaveCount(0);
-		await expect(coming(page)).toHaveCount(23);
 	});
 
 	test('is accessible, has no console errors and fits a small phone', async ({ page }) => {
