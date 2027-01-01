@@ -213,6 +213,7 @@ test('after a reading on the page "Game list", "Season" shows the new games', as
 	await page.getByRole('button', { name: 'Read the game list' }).click();
 	await expect(page.getByTestId('reading-result')).toBeVisible();
 	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(/\/more$/);
 	await page.getByRole('link', { name: 'Back' }).click();
 	await page.getByTestId('team-links').getByRole('link', { name: 'Season' }).click();
 	await expect(page.getByTestId('part-coming').getByText('Read again')).toBeVisible();
