@@ -110,7 +110,7 @@ test('an away game shows its drivers below "Not checked"', async ({ page }) => {
 	await expectAccessible(page);
 });
 
-test('a checked game shows "· Checked" on "Season"', async ({ page }) => {
+test('a checked game shows "Checked" on "Season"', async ({ page }) => {
 	await page.request.put(checkedApi, origin);
 	try {
 		await page.goto('/season');
@@ -118,18 +118,18 @@ test('a checked game shows "· Checked" on "Season"', async ({ page }) => {
 		const row = page
 			.getByTestId('part-past')
 			.locator(`[data-testid="game"][data-id="${AWAY_10_OCT}"]`);
-		await expect(row.getByTestId('game-checked')).toHaveText('· Checked');
+		await expect(row.getByTestId('game-checked')).toHaveText('Checked');
+		await expect(row).toHaveAttribute('data-look', 'lighter');
 	} finally {
 		await page.request.delete(checkedApi, origin);
 	}
 	await page.reload();
 	await page.getByTestId('labels').getByRole('button', { name: 'Past', exact: true }).click();
-	await expect(
-		page
-			.getByTestId('part-past')
-			.locator(`[data-testid="game"][data-id="${AWAY_10_OCT}"]`)
-			.getByTestId('game-checked')
-	).toHaveCount(0);
+	const row = page
+		.getByTestId('part-past')
+		.locator(`[data-testid="game"][data-id="${AWAY_10_OCT}"]`);
+	await expect(row).toHaveAttribute('data-look', 'normal');
+	await expect(row.getByTestId('game-checked')).toHaveCount(0);
 });
 
 test('a checked game fits a phone and is accessible', async ({ page }) => {

@@ -3,7 +3,7 @@
 	and today's date, in July and August with the season), what still needs the coordinator (one row
 	for each open item; an item of more games opens their list below it, and a return from one of
 	those games finds it open; a past event shows only here), then the events of today until the
-	Sunday of next week grouped by date (each row from `StartEventRow`), the messages to copy when they have something, and the links. Without a
+	Sunday of next week grouped by date (each row from `EventRow`), the messages to copy when they have something, and the links. Without a
 	club: only the choose step; in a new season without a team: the date and the choose step above
 	the parts. Not logged in: "Log in".
 -->
@@ -12,7 +12,7 @@
 	import { resolve } from '$app/paths';
 	import { ApiError, openTraining, type EventView, type TrainingRow } from '#lib/api/client.js';
 	import ChooseTeam from '#lib/components/ChooseTeam.svelte';
-	import StartEventRow from '#lib/components/StartEventRow.svelte';
+	import EventRow from '#lib/components/EventRow.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { gameKey, keepReturn, keyOfOrigin, takeReturn } from '#lib/return.js';
 	import { formatDay, formatLongDay } from '#lib/schedule.js';
@@ -87,7 +87,12 @@
 			</h2>
 			<ul>
 				{#each day.events as event (key(event))}
-					<StartEventRow {event} {busy} onOpen={open} gameSeason={season} />
+					<EventRow
+						{event}
+						{busy}
+						onOpen={open}
+						gameHref={season && event.game ? gameLink(season, event.game.id) : undefined}
+					/>
 				{/each}
 			</ul>
 		</section>

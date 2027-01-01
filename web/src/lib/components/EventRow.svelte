@@ -1,165 +1,168 @@
 <!--
-	One event of "Season" (the start page has its own row, `StartEventRow.svelte`): a game (as in the schedule: start time, teams, hall
-	and town, the badge "Team", crossed out when no longer in the game list; its duty places and
-	what changed for them; the count of who comes, or "· Not played" instead; "· Checked"; a tap
-	opens it when
-	`gameSeason` is given) or a training (start time,
-	status, "· Checked", "extra"; a tap opens it). "Cancel" shows on a training day that is not
-	opened only when `onCancel` is given.
+	One event, on "Season" and on the start page: a row without a card, with the start time on the
+	left. A game of the team has a soft orange background and an orange bar ("Home game against …",
+	"Away game at …", the hall and town, the count, the places); another game with places of the
+	team a thin blue bar (the two teams and the places); any other game the two teams and no bar; a
+	training no bar. An event with nothing left to do (`look` "lighter", from the server) is grey. A
+	tap opens the game (with `gameHref`) or the training. "Cancel" shows on a training day that is
+	not opened only when `onCancel` is given.
 -->
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import type { EventView, ScheduleGame, TrainingRow } from '#lib/api/client.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { countText } from '#lib/attendance.js';
-	import { placesWarnings, rowPlacesText } from '#lib/duties.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { hasTeamPlaces, placesWarnings, rowPlacesText } from '#lib/duties.js';
 	import { formatDay } from '#lib/schedule.js';
+	import { gameTitle } from '#lib/start.js';
 	import { checkedText, statusText } from '#lib/trainings.js';
-	import MapPin from '@lucide/svelte/icons/map-pin';
 
 	let {
 		event,
 		busy,
+		past = false,
 		onOpen,
 		onCancel,
-		gameSeason,
+		gameHref,
 		onGame
 	}: {
 		event: EventView;
 		busy: boolean;
+		/** The event is before today. */
+		past?: boolean;
 		onOpen: (row: TrainingRow) => void;
-		/** The season of the games: a tap on a game opens its page. No link without it. */
-		gameSeason?: string;
-		/** Called before the page of a game opens. */
-		onGame?: (game: ScheduleGame) => void;
 		/** "Cancel" on a training day that is not opened; no button without it. */
 		onCancel?: (row: TrainingRow) => void;
+		/** The address of the page of the game: a tap opens it. No link without it. */
+		gameHref?: string;
+		/** Called before the page of a game opens. */
+		onGame?: (game: ScheduleGame) => void;
 	} = $props();
+
+	const lighter = $derived(event.look === 'lighter');
+	const rowClass =
+		'grid min-h-11 w-full grid-cols-[0.25rem_3.25rem_minmax(0,1fr)] gap-x-3 px-2 py-3 text-left';
 </script>
 
 {#if event.game}
 	{@const game = event.game}
 	{@const ofTeam = game.reason === 'team'}
 	{@const gone = !game.in_list}
+	{@const count =
+		ofTeam && !game.not_played && game.attendance ? countText(game.attendance, game.started) : ''}
+	{@const bar = ofTeam ? 'bg-team' : hasTeamPlaces(game.places) ? 'bg-duty' : null}
+	{@const places = game.places ? rowPlacesText(game.places, past) : ''}
 	<li
-		class={[
-			'flex gap-3 rounded-xl border bg-card p-3 shadow-xs',
-			ofTeam && 'border-l-4 border-l-team bg-team-soft',
-			gone && 'bg-muted shadow-none'
-		]}
+		class={['border-b', ofTeam && 'rounded-lg border-b-transparent bg-team-soft']}
 		data-testid="game"
 		data-id={game.id}
 		data-of-team={ofTeam}
+		data-look={event.look}
 	>
 		{#snippet content()}
-			<div class="w-14 shrink-0 pt-0.5 text-sm font-semibold tabular-nums">
+			<span
+				class={bar && ['rounded-full', bar, lighter && 'opacity-40']}
+				data-testid={bar ? 'game-bar' : undefined}
+				aria-hidden="true"
+			></span>
+			<span
+				class={['pt-px text-sm tabular-nums', lighter ? 'text-muted-foreground' : 'font-medium']}
+			>
 				{#if game.start_time}
 					{game.start_time}
 				{:else}
-					<span class="text-xs leading-tight font-normal text-muted-foreground italic">
-						time not known yet
+					<span class="text-xs text-muted-foreground italic">time not known yet</span>
+				{/if}
+			</span>
+			<span class={['min-w-0 space-y-0.5', lighter && 'text-muted-foreground']}>
+				<span
+					class={['block leading-snug', !lighter && 'font-semibold', gone && 'line-through']}
+					data-testid="game-title"
+				>
+					{gameTitle(event)}
+				</span>
+				{#if ofTeam}
+					<span class="block text-sm text-muted-foreground">
+						{game.hall}, {game.town}
+						{#if game.not_played}· <span data-testid="game-not-played">Not played</span>{/if}
+						{#if game.checked}· <span data-testid="game-checked">Checked</span>{/if}
+					</span>
+					{#if count}
+						<span class="block text-sm" data-testid="game-count">{count}</span>
+					{/if}
+				{:else if game.not_played || game.checked}
+					<span class="block text-sm">
+						{#if game.not_played}<span data-testid="game-not-played">Not played</span>{/if}
+						{#if game.not_played && game.checked}·{/if}
+						{#if game.checked}<span data-testid="game-checked">Checked</span>{/if}
 					</span>
 				{/if}
-			</div>
-			<div class="min-w-0 flex-1">
-				<p class={['text-sm leading-snug', gone && 'text-muted-foreground line-through']}>
-					<span class="block font-medium">{game.home}</span>
-					<span class="block font-medium">
-						<span class="sr-only">against</span>
-						{game.away}
-					</span>
-				</p>
-				<p class="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-					<MapPin class="size-3.5 shrink-0" aria-hidden="true" />
-					<span class="truncate">{game.hall}, {game.town}</span>
-					{#if game.not_played}
-						<span class="shrink-0 font-medium text-foreground" data-testid="game-not-played"
-							>· Not played</span
-						>
-					{/if}
-					{#if game.checked}
-						<span class="shrink-0 font-medium text-foreground" data-testid="game-checked"
-							>· Checked</span
-						>
-					{/if}
-				</p>
-				{#if !game.not_played && game.attendance && countText(game.attendance, game.started)}
-					<p class="mt-1 text-xs font-medium" data-testid="game-count">
-						{countText(game.attendance, game.started)}
-					</p>
-				{/if}
-				{#if game.places}
-					<p class="mt-1 text-xs" data-testid="game-places">{rowPlacesText(game.places)}</p>
+				{#if places}
+					<span class="block text-sm" data-testid="game-places">{places}</span>
 				{/if}
 				{#each placesWarnings(game).filter((warning) => warning !== 'no longer in the game list') as warning (warning)}
-					<p class="mt-1 text-xs text-gone" data-testid="places-warning">{warning}</p>
+					<span class="block text-sm text-gone" data-testid="places-warning">{warning}</span>
 				{/each}
 				{#if gone}
-					<Badge variant="outline" class="mt-2 border-gone/40 text-gone">
-						no longer in the game list
-					</Badge>
+					<span class="block text-sm text-gone">no longer in the game list</span>
 				{/if}
-			</div>
-			{#if ofTeam}
-				<Badge class="self-start bg-team text-primary-foreground">Team</Badge>
-			{/if}
+			</span>
 		{/snippet}
-		{#if gameSeason}
-			<a
-				href={resolve('/game/[season]/[id]', { season: gameSeason, id: String(game.id) })}
-				onclick={() => onGame?.(game)}
-				class="flex min-w-0 flex-1 gap-3 rounded-lg"
-				data-testid="game-link"
-			>
+		{#if gameHref}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the page builds the address with resolve() -->
+			<a href={gameHref} onclick={() => onGame?.(game)} class={rowClass} data-testid="game-link">
 				{@render content()}
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{:else}
-			<div class="flex min-w-0 flex-1 gap-3">{@render content()}</div>
+			<div class={rowClass}>{@render content()}</div>
 		{/if}
 	</li>
 {:else if event.training}
 	{@const row = event.training}
 	<li
-		class="flex items-stretch gap-2 rounded-xl border bg-card shadow-xs"
+		class="flex items-center border-b"
 		data-testid="training-row"
 		data-date={row.date}
+		data-look={event.look}
 	>
 		<button
 			type="button"
-			class="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 text-left disabled:opacity-60"
+			class={[rowClass, 'min-w-0 flex-1 disabled:opacity-60']}
 			disabled={busy}
 			onclick={() => onOpen(row)}
 		>
-			<span class="min-w-0 tabular-nums">
+			<span aria-hidden="true"></span>
+			<span
+				class={['pt-px text-sm tabular-nums', lighter ? 'text-muted-foreground' : 'font-medium']}
+			>
 				<span class="sr-only">{formatDay(row.date)}</span>
-				<span class="font-medium">Training</span>
-				<span class="text-muted-foreground">· {row.start}</span>
-				{#if row.extra}
-					<span class="text-muted-foreground">· extra</span>
-				{/if}
+				{row.start}
 			</span>
 			<span
-				class="shrink-0 text-sm {row.status === 'not_opened' || row.status === 'cancelled'
-					? 'text-muted-foreground'
-					: ''}"
-				data-testid="training-status"
+				class={[
+					'flex min-w-0 flex-wrap justify-between gap-x-3',
+					lighter && 'text-muted-foreground'
+				]}
 			>
-				{statusText(row)}{checkedText(row)}
+				<span class={!lighter ? 'font-semibold' : ''}>
+					Training
+					{#if row.extra}<span class="text-muted-foreground">· extra</span>{/if}
+				</span>
+				<span class="text-sm" data-testid="training-status">
+					{statusText(row)}{checkedText(row)}
+				</span>
 			</span>
 		</button>
 		{#if onCancel && row.status === 'not_opened'}
-			<div class="flex items-center pr-2">
-				<Button
-					variant="ghost"
-					size="sm"
-					disabled={busy}
-					onclick={() => onCancel?.(row)}
-					aria-label="Cancel training of {formatDay(row.date)}"
-				>
-					Cancel
-				</Button>
-			</div>
+			<Button
+				variant="ghost"
+				class="min-h-11"
+				disabled={busy}
+				onclick={() => onCancel?.(row)}
+				aria-label="Cancel training of {formatDay(row.date)}"
+			>
+				Cancel
+			</Button>
 		{/if}
 	</li>
 {/if}

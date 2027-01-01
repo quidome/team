@@ -177,7 +177,9 @@ test.describe('the games on "Season"', () => {
 		await expect(coming(page)).toHaveCount(23);
 		const teamGames = page.locator('[data-testid="game"][data-of-team="true"]');
 		await expect(teamGames).toHaveCount(5);
-		await expect(teamGames.getByText('Team', { exact: true })).toHaveCount(5);
+		await expect(teamGames.getByTestId('game-title')).toHaveText(
+			Array(5).fill(/^(Home game against|Away game at) /)
+		);
 	});
 
 	test('a game without a known start time says so, last in its day', async ({ page }) => {
@@ -291,8 +293,17 @@ test('the coordinator changes the team later', async ({ page }) => {
 	await page.goto('/season');
 	const teamGames = page.locator('[data-testid="game"][data-of-team="true"]');
 	await expect(teamGames).toHaveCount(5);
-	await expect(teamGames.filter({ hasText: 'Blue Drakes M16 2' })).toHaveCount(5);
-	await expect(teamGames.filter({ hasText: 'Blue Drakes M16 1' })).toHaveCount(0);
+	// The rows name only the opponent: the server says which games they are.
+	const season = await (await page.request.get('/api/season')).json();
+	type Row = { game?: { id: number; home: string; away: string } };
+	const ofNewTeam = season.coming
+		.map((event: Row) => event.game)
+		.filter((game: Row['game']) => game && [game.home, game.away].includes('Blue Drakes M16 2'))
+		.map((game: NonNullable<Row['game']>) => String(game.id));
+	expect(ofNewTeam).toHaveLength(5);
+	expect(await teamGames.evaluateAll((rows) => rows.map((row) => row.dataset.id))).toEqual(
+		ofNewTeam
+	);
 });
 
 test('a club with no games yet can be saved without a team', async ({ page }) => {
