@@ -1,6 +1,5 @@
 //! The start page (story B of start page and season): the open items (what still needs the
-//! coordinator), the duty games of the last date with duties, how each event looks, and the
-//! events of this week and the next.
+//! coordinator), and the events of this week and the next. How each event looks is in `event_row`.
 
 use std::collections::BTreeMap;
 
@@ -9,12 +8,13 @@ use chrono::{Datelike, Days, NaiveDate};
 use crate::contribution::attendance::TrainingState;
 use crate::contribution::duties::{
     CheckKind, DutyKind, GamePlaces, StoredDuties, check_kind, game_checked, has_team_places,
-    not_entered, open_by_kind, open_places,
+    not_entered, open_by_kind,
 };
 use crate::contribution::game_attendance::{GameAttendance, GameCount, GameWarnings, checked};
 use crate::events::half_season::{HalfCount, HalfSeasons};
 use crate::events::schedule::{ScheduleReason, ScheduledGame};
 use crate::events::training::{SeasonList, not_checked, not_opened};
+use crate::output::event_row::needs_check;
 use crate::output::season_view::{Event, EventKind, SeasonEvents};
 use crate::shared::season::{Half, Season};
 use crate::team::players::PlayerId;
@@ -105,12 +105,12 @@ pub fn games_not_checked(
     let open: Vec<&ScheduledGame> = games
         .iter()
         .filter(|scheduled| scheduled.reason == ScheduleReason::TeamGame)
-        .filter(|scheduled| scheduled.in_list && !scheduled.not_played)
         .filter(|scheduled| scheduled.game.date < today)
         .filter(|scheduled| {
-            !checks
+            let checked = checks
                 .get(&scheduled.game.source_id)
-                .is_some_and(|stored| checked(stored, scheduled.game.date))
+                .is_some_and(|stored| checked(stored, scheduled.game.date));
+            needs_check(scheduled, None, checked)
         })
         .collect();
     in_time_order(season, open)
@@ -159,13 +159,19 @@ pub fn duty_games_not_checked(
 ) -> Vec<NotCheckedGame> {
     let open: Vec<&ScheduledGame> = games
         .iter()
-        .filter(|scheduled| scheduled.in_list && !scheduled.not_played)
         .filter(|scheduled| scheduled.game.date < today)
         .filter(|scheduled| {
             let id = scheduled.game.source_id;
-            let kind = check_kind(scheduled.reason, places.get(&id));
-            kind == Some(CheckKind::Duty)
-                && !game_checked(kind, None, stored.get(&id), scheduled.game.date, false)
+            let places = places.get(&id);
+            let kind = check_kind(scheduled.reason, places);
+            let checked = game_checked(
+                kind,
+                None,
+                stored.get(&id),
+                scheduled.game.date,
+                scheduled.not_played,
+            );
+            kind == Some(CheckKind::Duty) && needs_check(scheduled, places, checked)
         })
         .collect();
     in_time_order(season, open)
@@ -364,43 +370,6 @@ fn has_places(places: &PlacesOf, source_id: i64) -> bool {
     places.get(&source_id).is_some_and(has_team_places)
 }
 
-/// How an event looks on the start page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EventLook {
-    Normal,
-    /// Nothing is left to do: the row is lighter.
-    Lighter,
-}
-
-/// `Lighter` when nothing is left to do for `event` (an event of today or later: a past event is
-/// only an open item, decision 0036): a training that is checked or cancelled; a game that is not played; a game of the team that is
-/// checked (`game_checked`); another game in the game list whose places of the team are all
-/// filled and whose schedule is entered. All else is `Normal`, also another game that left the
-/// game list (its row is crossed out). `places`: `game_places` of the game.
-pub fn event_look(event: &Event<'_>, places: Option<&GamePlaces>, game_checked: bool) -> EventLook {
-    let lighter = match event.kind {
-        EventKind::Training(row, state) => {
-            matches!(state, TrainingState::Cancelled)
-                || row
-                    .training
-                    .is_some_and(|training| training.checked || training.cancelled)
-        }
-        EventKind::Game(scheduled) if scheduled.not_played => true,
-        EventKind::Game(scheduled) if scheduled.reason == ScheduleReason::TeamGame => game_checked,
-        EventKind::Game(scheduled) => {
-            scheduled.in_list
-                && places.is_some_and(|places| {
-                    has_team_places(places) && open_places(places) == 0 && !not_entered(places)
-                })
-        }
-    };
-    if lighter {
-        EventLook::Lighter
-    } else {
-        EventLook::Normal
-    }
-}
-
 /// The last day of the window of "Next": the Sunday of next week (on a Sunday: the next Sunday).
 fn next_until(today: NaiveDate) -> NaiveDate {
     let days_left = 6 - u64::from(today.weekday().num_days_from_monday()) + 7;
@@ -448,7 +417,7 @@ pub fn next_events<'a>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use crate::contribution::duties::GameMoment;
     use chrono::NaiveTime;
 
@@ -458,15 +427,15 @@ mod tests {
     use crate::events::schedule::tests::{CLUB_TEAM, OPPONENT, TEAM, game};
     use crate::events::training::{DayStatus, SeasonRow, Training, TrainingId};
 
-    fn date(year: i32, month: u32, day: u32) -> NaiveDate {
+    pub(crate) fn date(year: i32, month: u32, day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(year, month, day).expect("valid date")
     }
 
-    fn time(hour: u32, minute: u32) -> NaiveTime {
+    pub(crate) fn time(hour: u32, minute: u32) -> NaiveTime {
         NaiveTime::from_hms_opt(hour, minute, 0).expect("valid time")
     }
 
-    fn training(id: i64, on: NaiveDate) -> Training {
+    pub(crate) fn training(id: i64, on: NaiveDate) -> Training {
         Training {
             id: TrainingId(id),
             date: on,
@@ -478,7 +447,7 @@ mod tests {
     }
 
     /// A row of `training`, or a training day not opened when `None`.
-    fn row(on: NaiveDate, training: Option<&Training>) -> SeasonRow<'_> {
+    pub(crate) fn row(on: NaiveDate, training: Option<&Training>) -> SeasonRow<'_> {
         SeasonRow {
             date: on,
             start: time(19, 45),
@@ -502,7 +471,11 @@ mod tests {
         }
     }
 
-    fn scheduled(source_id: i64, on: NaiveDate, reason: ScheduleReason) -> ScheduledGame {
+    pub(crate) fn scheduled(
+        source_id: i64,
+        on: NaiveDate,
+        reason: ScheduleReason,
+    ) -> ScheduledGame {
         let mut game = match reason {
             ScheduleReason::TeamGame => game(source_id, TEAM, OPPONENT),
             ScheduleReason::DutyGame => game(source_id, CLUB_TEAM, OPPONENT),
@@ -810,7 +783,7 @@ mod tests {
 
     /// The places of a game: `entered` or not, with table 1 for the team or no places;
     /// `home` false: no longer a home game of the club; `in_list` and `past` as `game_places`.
-    fn home_places(
+    pub(crate) fn home_places(
         entered: bool,
         team_place: bool,
         home: bool,
@@ -1008,7 +981,7 @@ mod tests {
 
     /// The drivers of an away game of the team with `players` on its date and `filled` driver
     /// places with a player; `in_list` as `game_places`.
-    fn driver_places(players: usize, filled: u8, in_list: bool) -> GamePlaces {
+    pub(crate) fn driver_places(players: usize, filled: u8, in_list: bool) -> GamePlaces {
         use crate::contribution::duties::{RequiredDuties, game_places};
         let required = RequiredDuties {
             schedule: false,
@@ -1554,7 +1527,7 @@ mod tests {
 
     /// The places of a home game of the club with table 1 for the team and a player on it;
     /// `entered`: the schedule of the committee is entered.
-    fn filled_home_places(entered: bool) -> GamePlaces {
+    pub(crate) fn filled_home_places(entered: bool) -> GamePlaces {
         use crate::contribution::duties::{
             PlaceKind, RequiredDuties, StoredDuties, TeamRef, game_places,
         };
@@ -1583,132 +1556,5 @@ mod tests {
             GameMoment::played(true, false),
         )
         .expect("places")
-    }
-
-    fn game_look(
-        scheduled: &ScheduledGame,
-        places: Option<&GamePlaces>,
-        checked: bool,
-    ) -> EventLook {
-        let event = Event {
-            date: scheduled.game.date,
-            start: scheduled.game.start_time,
-            kind: EventKind::Game(scheduled),
-        };
-        event_look(&event, places, checked)
-    }
-
-    fn training_look(row: &SeasonRow<'_>, state: TrainingState) -> EventLook {
-        let event = Event {
-            date: row.date,
-            start: Some(row.start),
-            kind: EventKind::Training(row, state),
-        };
-        event_look(&event, None, false)
-    }
-
-    #[test]
-    fn a_checked_or_cancelled_training_is_lighter() {
-        let on = date(2026, 11, 10);
-        let mut checked = training(1, on);
-        checked.checked = true;
-        assert_eq!(
-            training_look(&row(on, Some(&checked)), TrainingState::Absent(7)),
-            EventLook::Lighter
-        );
-        let mut cancelled = training(2, on);
-        cancelled.cancelled = true;
-        assert_eq!(
-            training_look(&row(on, Some(&cancelled)), TrainingState::Cancelled),
-            EventLook::Lighter
-        );
-    }
-
-    #[test]
-    fn a_coming_training_and_a_training_day_are_normal() {
-        let on = date(2026, 11, 17);
-        let opened = training(1, on);
-        assert_eq!(
-            training_look(&row(on, Some(&opened)), TrainingState::AllThere),
-            EventLook::Normal
-        );
-        assert_eq!(
-            training_look(&row(on, None), TrainingState::NotOpened),
-            EventLook::Normal
-        );
-    }
-
-    #[test]
-    fn a_game_of_the_team_is_lighter_only_when_checked_or_not_played() {
-        let on = date(2026, 11, 21);
-        let game = scheduled(1, on, ScheduleReason::TeamGame);
-        // All driver places filled is not enough: the game is still to come.
-        let drivers = driver_places(9, 3, true);
-        assert_eq!(open_places(&drivers), 0);
-        assert_eq!(game_look(&game, Some(&drivers), false), EventLook::Normal);
-        assert_eq!(game_look(&game, Some(&drivers), true), EventLook::Lighter);
-        let mut not_played = game.clone();
-        not_played.not_played = true;
-        assert_eq!(game_look(&not_played, None, false), EventLook::Lighter);
-    }
-
-    #[test]
-    fn a_duty_game_is_lighter_when_filled_and_entered_or_not_played() {
-        let on = date(2026, 11, 14);
-        let game = scheduled(2, on, ScheduleReason::DutyGame);
-        assert_eq!(
-            game_look(&game, Some(&filled_home_places(true)), false),
-            EventLook::Lighter
-        );
-        let mut not_played = game.clone();
-        not_played.not_played = true;
-        assert_eq!(
-            game_look(
-                &not_played,
-                Some(&home_places(true, true, true, true, false)),
-                false
-            ),
-            EventLook::Lighter
-        );
-    }
-
-    #[test]
-    fn a_duty_game_with_something_left_to_do_is_normal() {
-        let on = date(2026, 11, 14);
-        let game = scheduled(2, on, ScheduleReason::DutyGame);
-        // An open place of the team.
-        assert_eq!(
-            game_look(
-                &game,
-                Some(&home_places(true, true, true, true, false)),
-                false
-            ),
-            EventLook::Normal
-        );
-        // Filled, but the schedule of the committee is not entered.
-        assert_eq!(
-            game_look(&game, Some(&filled_home_places(false)), false),
-            EventLook::Normal
-        );
-        // No longer in the game list: crossed out, not lighter.
-        let mut gone = game.clone();
-        gone.in_list = false;
-        assert_eq!(
-            game_look(&gone, Some(&filled_home_places(true)), false),
-            EventLook::Normal
-        );
-    }
-
-    #[test]
-    fn a_game_that_left_the_game_list_is_lighter_when_not_played_or_checked() {
-        let on = date(2026, 11, 14);
-        let mut duty = scheduled(2, on, ScheduleReason::DutyGame);
-        duty.in_list = false;
-        duty.not_played = true;
-        assert_eq!(game_look(&duty, None, false), EventLook::Lighter);
-        let mut team = scheduled(1, on, ScheduleReason::TeamGame);
-        team.in_list = false;
-        assert_eq!(game_look(&team, None, true), EventLook::Lighter);
-        assert_eq!(game_look(&team, None, false), EventLook::Normal);
     }
 }

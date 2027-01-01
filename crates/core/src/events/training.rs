@@ -85,6 +85,19 @@ pub struct SeasonRow<'a> {
     pub status: DayStatus,
 }
 
+impl SeasonRow<'_> {
+    /// A training day without a training. The caller looks at the date.
+    pub fn needs_opening(&self) -> bool {
+        self.status == DayStatus::NotOpened
+    }
+
+    /// A training that is not cancelled and not checked. The caller looks at the date.
+    pub fn needs_check(&self) -> bool {
+        self.training
+            .is_some_and(|training| !training.cancelled && !training.checked)
+    }
+}
+
 /// The list of a season: today and later, nearest first; before today, newest first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeasonList<'a> {
@@ -161,9 +174,8 @@ pub fn not_checked(list: &SeasonList<'_>) -> Vec<NaiveDate> {
     list.past
         .iter()
         .rev()
-        .filter_map(|row| row.training)
-        .filter(|training| !training.cancelled && !training.checked)
-        .map(|training| training.date)
+        .filter(|row| row.needs_check())
+        .map(|row| row.date)
         .collect()
 }
 
@@ -174,7 +186,7 @@ pub fn not_opened(list: &SeasonList<'_>) -> Vec<NaiveDate> {
     list.past
         .iter()
         .rev()
-        .filter(|row| row.status == DayStatus::NotOpened)
+        .filter(|row| row.needs_opening())
         .map(|row| row.date)
         .collect()
 }

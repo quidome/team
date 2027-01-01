@@ -10,13 +10,14 @@ use chrono::{NaiveDate, NaiveDateTime};
 use serde::Serialize;
 use team_core::{
     Absence, Assignment, Club, ClubNumber, DriverPart, DutyKind, DutyPlace, Event, EventKind,
-    FollowedTeam, Game, GameAttendance, GameCount, GameDuties, GameMoment, GamePlaces,
-    GameWarnings, HalfSeasons, ListRow, Outcome, PlaceKind, PlacesOf, Player, PlayerId, PlayerRole,
-    Schedule, ScheduleReason, ScheduledGame, Season, SeasonEvents, SeasonList, StoredDuties,
-    StoredGame, Team, TeamNumber, TeamRef, Training, WeeklyTraining, answers_in_effect, check_kind,
-    display_names, game_checked, game_list, game_places, game_warnings, half_seasons, kept_games,
-    not_entered, open_places, players_playing_on, plays_games_on, plays_the_game, required_duties,
-    row_count, schedule, season_events, season_list, started, team_games,
+    EventLook, FollowedTeam, Game, GameAttendance, GameCount, GameDuties, GameMoment, GamePlaces,
+    GameWarnings, HalfSeasons, HomeOrAway, ListRow, Outcome, PlaceKind, PlacesOf, Player, PlayerId,
+    PlayerRole, Schedule, ScheduleReason, ScheduledGame, Season, SeasonEvents, SeasonList,
+    StoredDuties, StoredGame, Team, TeamNumber, TeamRef, Training, WeeklyTraining,
+    answers_in_effect, check_kind, display_names, event_look, game_checked, game_list, game_places,
+    game_warnings, half_seasons, is_ours, kept_games, not_entered, open_places, players_playing_on,
+    plays_games_on, plays_the_game, required_duties, row_count, schedule, season_events,
+    season_list, started, team_games, team_side,
 };
 use utoipa::ToSchema;
 
@@ -329,6 +330,17 @@ impl SeasonDuties {
         kept_games(&self.stored, &self.assignments, &self.attendance.answered())
     }
 
+    /// The team has a record at the game `source_id`: a number of drivers above 0, a player on a
+    /// place, or an answer.
+    pub fn has_record(&self, source_id: i64) -> bool {
+        self.stored
+            .get(&source_id)
+            .and_then(|stored| stored.drivers)
+            .is_some_and(|drivers| drivers > 0)
+            || !self.assignments_of(source_id).is_empty()
+            || self.attendance.answers.contains_key(&source_id)
+    }
+
     /// The list of the page of the game `scheduled`, what is stored beside it, and whether it has
     /// a stored answer (also of a player who is not on the list).
     fn list_of(&self, scheduled: &ScheduledGame) -> (Vec<ListRow>, GameAttendance, bool) {
@@ -594,67 +606,123 @@ pub struct EventView {
     pub week_last_day: String,
     pub game: Option<ScheduleGame>,
     pub training: Option<TrainingRow>,
+    /// `lighter`: nothing is left to do (`team_core::event_look`).
+    pub look: EventLookView,
+    /// The event concerns the team (`team_core::is_ours`).
+    pub ours: bool,
+    /// Home or away; only for a game of the team.
+    pub side: Option<SideView>,
+    /// The other team; only for a game of the team.
+    pub opponent: Option<String>,
 }
 
-/// The event with the duties of its game, if it has any.
-pub(crate) fn event_view_with(
-    event: &Event,
-    places: &PlacesOf,
-    duties: &SeasonDuties,
-) -> Result<EventView, StoreError> {
-    let mut view = event_view(event)?;
-    if let (Some(game), EventKind::Game(scheduled)) = (view.game.as_mut(), event.kind) {
-        let id = scheduled.game.source_id;
-        let game_places = places.get(&id);
-        game.places = game_places.map(|places| duties.view(&scheduled.game, places));
-        // Each check holds only for its own kind of game (`team_core::game_checked`).
-        game.checked = game_checked(
-            check_kind(scheduled.reason, game_places),
-            duties.attendance.games.get(&id),
-            duties.stored.get(&id),
-            scheduled.game.date,
-            scheduled.not_played,
-        );
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EventLookView {
+    Normal,
+    Lighter,
+}
+
+impl From<EventLook> for EventLookView {
+    fn from(look: EventLook) -> Self {
+        match look {
+            EventLook::Normal => Self::Normal,
+            EventLook::Lighter => Self::Lighter,
+        }
     }
-    Ok(view)
 }
 
-/// A coming event with the duties of its game and, for a game of the team, its count;
-/// `without_answers`: also for a game with no answer and no extra player; `now`: Dutch local time,
-/// for the words of the count.
-pub(crate) fn coming_view(
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SideView {
+    Home,
+    Away,
+}
+
+impl From<HomeOrAway> for SideView {
+    fn from(side: HomeOrAway) -> Self {
+        match side {
+            HomeOrAway::Home => Self::Home,
+            HomeOrAway::Away => Self::Away,
+        }
+    }
+}
+
+/// The event (of the season of `games`) with the duties of its game, if it has any, and how its
+/// row looks; `now`: Dutch local time.
+pub(crate) fn event_view(
     event: &Event,
     places: &PlacesOf,
-    duties: &SeasonDuties,
-    without_answers: bool,
+    games: &SeasonGames,
     now: NaiveDateTime,
 ) -> Result<EventView, StoreError> {
-    let mut view = event_view_with(event, places, duties)?;
-    if let (Some(game), EventKind::Game(scheduled)) = (view.game.as_mut(), event.kind) {
-        if scheduled.reason == ScheduleReason::TeamGame {
-            game.attendance = duties.row_count(scheduled, without_answers).map(Into::into);
-            game.started = started(&scheduled.game, now);
+    let (week, monday, sunday) = event
+        .week()
+        .ok_or_else(|| StoreError::Invalid(format!("no week for {}", event.date)))?;
+    let duties = &games.duties;
+    let today = now.date();
+    let mut view = EventView {
+        date: day(event.date),
+        week,
+        week_first_day: day(monday),
+        week_last_day: day(sunday),
+        game: None,
+        training: None,
+        look: event_look(event, None, false, today).into(),
+        ours: is_ours(event, None, false),
+        side: None,
+        opponent: None,
+    };
+    match event.kind {
+        EventKind::Training(row, state) => view.training = Some(row_view(row, state)),
+        EventKind::Game(scheduled) => {
+            let id = scheduled.game.source_id;
+            let game_places = places.get(&id);
+            let mut game = ScheduleGame::from(scheduled.clone());
+            game.places = game_places.map(|places| duties.view(&scheduled.game, places));
+            // Each check holds only for its own kind of game (`team_core::game_checked`).
+            game.checked = game_checked(
+                check_kind(scheduled.reason, game_places),
+                duties.attendance.games.get(&id),
+                duties.stored.get(&id),
+                scheduled.game.date,
+                scheduled.not_played,
+            );
+            view.look = event_look(event, game_places, game.checked, today).into();
+            view.ours = is_ours(event, game_places, duties.has_record(id));
+            if let (ScheduleReason::TeamGame, Some(club), Some(team)) =
+                (scheduled.reason, &games.club, &games.team)
+            {
+                let (side, opponent) = team_side(&scheduled.game, club.number, team.number);
+                view.side = Some(side.into());
+                view.opponent = Some(opponent.to_owned());
+            }
+            view.game = Some(game);
         }
     }
     Ok(view)
 }
 
-pub(crate) fn event_view(event: &Event) -> Result<EventView, StoreError> {
-    let (week, monday, sunday) = event
-        .week()
-        .ok_or_else(|| StoreError::Invalid(format!("no week for {}", event.date)))?;
-    let (game, training) = match event.kind {
-        EventKind::Game(scheduled) => (Some(ScheduleGame::from(scheduled.clone())), None),
-        EventKind::Training(row, state) => (None, Some(row_view(row, state))),
-    };
-    Ok(EventView {
-        date: day(event.date),
-        week,
-        week_first_day: day(monday),
-        week_last_day: day(sunday),
-        game,
-        training,
-    })
+/// A coming event (`event_view`) with, for a game of the team, its count; `without_answers`: also
+/// for a game with no answer and no extra player.
+pub(crate) fn coming_view(
+    event: &Event,
+    places: &PlacesOf,
+    games: &SeasonGames,
+    without_answers: bool,
+    now: NaiveDateTime,
+) -> Result<EventView, StoreError> {
+    let mut view = event_view(event, places, games, now)?;
+    if let (Some(game), EventKind::Game(scheduled)) = (view.game.as_mut(), event.kind) {
+        if scheduled.reason == ScheduleReason::TeamGame {
+            game.attendance = games
+                .duties
+                .row_count(scheduled, without_answers)
+                .map(Into::into);
+            game.started = started(&scheduled.game, now);
+        }
+    }
+    Ok(view)
 }
 
 #[utoipa::path(
@@ -678,17 +746,9 @@ pub async fn get(
     let today = now.date();
     let games = games_of(&state, season, current, today).await?;
     let places = places_of_season(&games, now);
-    let SeasonGames {
-        state: games_state,
-        club,
-        team,
-        schedule,
-        duties,
-        ..
-    } = games;
     let trainings = trainings_of(&state, season).await?;
     let list = trainings.list(season, today);
-    let events = trainings.events(&schedule, &list);
+    let events = trainings.events(&games.schedule, &list);
 
     let seasons = seasons(&state, current, season).await?;
     Ok(Json(SeasonAnswer {
@@ -698,19 +758,19 @@ pub async fn get(
         season_first_day: day(season.first_day()),
         season_last_day: day(season.last_day()),
         seasons: seasons.iter().map(ToString::to_string).collect(),
-        games: games_state,
-        club: club.map(ClubView::from),
-        team: team.map(TeamView::from),
         coming: events
             .coming
             .iter()
-            .map(|event| coming_view(event, &places, &duties, false, now))
+            .map(|event| coming_view(event, &places, &games, false, now))
             .collect::<Result<_, _>>()?,
         past: events
             .past
             .iter()
-            .map(|event| event_view_with(event, &places, &duties))
+            .map(|event| event_view(event, &places, &games, now))
             .collect::<Result<_, _>>()?,
+        games: games.state,
+        club: games.club.map(ClubView::from),
+        team: games.team.map(TeamView::from),
     }))
 }
 

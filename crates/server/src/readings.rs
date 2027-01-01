@@ -375,7 +375,7 @@ impl Row {
     }
 }
 
-/// The state of the game list of a reading target, as the "Game list" card and the open items of
+/// The state of the game list of a reading target, as the page "Game list" and the open items of
 /// the start page show it.
 #[derive(Debug, Clone)]
 pub struct ReadingStatus {

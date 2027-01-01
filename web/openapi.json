@@ -3799,7 +3799,9 @@
           "date",
           "week",
           "week_first_day",
-          "week_last_day"
+          "week_last_day",
+          "look",
+          "ours"
         ],
         "properties": {
           "date": {
@@ -3813,6 +3815,32 @@
               },
               {
                 "$ref": "#/components/schemas/ScheduleGame"
+              }
+            ]
+          },
+          "look": {
+            "$ref": "#/components/schemas/EventLookView",
+            "description": "`lighter`: nothing is left to do (`team_core::event_look`)."
+          },
+          "opponent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The other team; only for a game of the team."
+          },
+          "ours": {
+            "type": "boolean",
+            "description": "The event concerns the team (`team_core::is_ours`)."
+          },
+          "side": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SideView",
+                "description": "Home or away; only for a game of the team."
               }
             ]
           },
@@ -6217,7 +6245,7 @@
           "next": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StartEvent"
+              "$ref": "#/components/schemas/EventView"
             },
             "description": "The games of the team, the home games of other club teams with places of the team, and\nthe trainings from today until the Sunday of next week, in time order; when there are\nnone, the first coming one."
           },
@@ -6235,41 +6263,6 @@
           "today": {
             "type": "string",
             "description": "Today, the Dutch date, for example \"2026-11-10\"."
-          }
-        }
-      },
-      "StartEvent": {
-        "type": "object",
-        "description": "One event of the start page: the event as on \"Season\", and how its row looks.",
-        "required": [
-          "event",
-          "look"
-        ],
-        "properties": {
-          "event": {
-            "$ref": "#/components/schemas/EventView"
-          },
-          "look": {
-            "$ref": "#/components/schemas/EventLookView",
-            "description": "`lighter`: nothing is left to do (`team_core::event_look`)."
-          },
-          "opponent": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The other team; only for a game of the team."
-          },
-          "side": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SideView",
-                "description": "Home or away; only for a game of the team."
-              }
-            ]
           }
         }
       },
