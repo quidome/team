@@ -24,14 +24,13 @@
 	import ReadGameList from '#lib/components/ReadGameList.svelte';
 	import SeasonEvents from '#lib/components/SeasonEvents.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { gameKey, keyOfOrigin, trainingKey } from '#lib/return.js';
 	import {
 		emptyLine,
-		gameKey,
 		keepForReturn,
 		parts,
 		startLabels,
-		takeReturn,
-		trainingKey,
+		takeForReturn,
 		visible
 	} from '#lib/season.js';
 	import { onMount, tick } from 'svelte';
@@ -76,13 +75,7 @@
 	// Every visit, and every other season, starts with "Coming", no open form and no error; a return
 	// from a training or a game opened here keeps the labels and the place.
 	afterNavigate(({ from }) => {
-		const key =
-			from?.route.id === '/training/[date]' && from.params?.date
-				? trainingKey(from.params.date)
-				: from?.route.id === '/game/[season]/[id]' && from.params?.id
-					? gameKey(from.params.id)
-					: undefined;
-		const kept = answer && key ? takeReturn(answer.season, key) : null;
+		const kept = answer ? takeForReturn(answer.season, keyOfOrigin(from)) : null;
 		labels = kept?.labels ?? startLabels();
 		if (kept) tick().then(() => window.scrollTo(0, kept.scrollY));
 		adding = false;

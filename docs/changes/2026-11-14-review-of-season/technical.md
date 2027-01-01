@@ -1,6 +1,6 @@
 # Technical spec: Review of the page "Season"
 
-**Status**: approved
+**Status**: in progress
 **Size**: story
 **Change**: docs/changes/2026-11-14-review-of-season
 **Date**: 2027-01-01
@@ -106,7 +106,7 @@ label "Not entered".
 - The server works out the looks from data it already loads; no new queries.
 
 ## Progress
-- [ ] Step 1: the start page keeps the open list
+- [x] Step 1: the start page keeps the open list
 - [ ] Step 2: the game list under "More"
 - [ ] Step 3: the server says what is lighter and ours
 - [ ] Step 4: one row for both pages
