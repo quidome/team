@@ -107,7 +107,7 @@ label "Not entered".
 
 ## Progress
 - [x] Step 1: the start page keeps the open list
-- [ ] Step 2: the game list under "More"
+- [x] Step 2: the game list under "More"
 - [ ] Step 3: the server says what is lighter and ours
 - [ ] Step 4: one row for both pages
 - [ ] Step 5: one list with filters and a jump

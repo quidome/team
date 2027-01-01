@@ -33,6 +33,11 @@
 					>Settings <span aria-hidden="true" class="text-muted-foreground">›</span></a
 				>
 			</li>
+			<li>
+				<a href={resolve('/game-list')} class="flex min-h-12 items-center justify-between px-4"
+					>Game list <span aria-hidden="true" class="text-muted-foreground">›</span></a
+				>
+			</li>
 		</ul>
 	</nav>
 </section>

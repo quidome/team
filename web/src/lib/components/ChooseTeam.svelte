@@ -75,7 +75,7 @@
 				try {
 					await readNow();
 				} catch {
-					// The choice is saved. A failed reading is recorded and shown by the "Game list" card;
+					// The choice is saved. A failed reading is recorded and shown by the page "Game list";
 					// when even the request fails, the coordinator can read again there.
 				}
 			}

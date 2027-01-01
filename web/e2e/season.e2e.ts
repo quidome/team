@@ -16,6 +16,10 @@ test('without a team, "Season" shows the trainings and asks for the team', async
 	await expect(page.getByTestId('team-needed')).toHaveText('Choose the team to see its games.');
 	await expect(page.getByTestId('part-coming').getByTestId('training-row').first()).toBeVisible();
 	await expect(page.getByTestId('game')).toHaveCount(0);
+	// Nor can the game list be read.
+	await page.goto('/game-list');
+	await expect(page.getByTestId('team-needed')).toHaveText('Choose the team first.');
+	await expect(page.getByRole('button', { name: 'Read the game list' })).toHaveCount(0);
 
 	// Choose Blue Drakes M16 1 again for the next tests; the choice reads the game list.
 	await page.goto('/choose');
@@ -159,8 +163,8 @@ test('"Cancel" on a training day not opened, and "Show cancelled"', async ({ pag
 	await expect(row.getByTestId('training-status')).toHaveText('Cancelled');
 });
 
-test('the "Game list" card reads, and the new games show at once', async ({ page }) => {
-	// After the tap, "Season" answers with a renamed home team, so only a new load shows it.
+test('after a reading on the page "Game list", "Season" shows the new games', async ({ page }) => {
+	// After the tap, "Season" answers with a renamed home team.
 	let read = false;
 	await page.route('**/api/readings', async (route) => {
 		read = true;
@@ -173,18 +177,21 @@ test('the "Game list" card reads, and the new games show at once', async ({ page
 		await route.fulfill({ json: answer });
 	});
 	await page.goto('/season');
-	const card = page.getByTestId('game-list-card');
-	await expect(card).toBeVisible();
+	await expect(page.getByTestId('part-coming').getByTestId('game').first()).toBeVisible();
 	await expect(page.getByText('Read again')).toHaveCount(0);
-	await card.getByRole('button', { name: 'Read the game list' }).click();
-	await expect(card.getByTestId('last-read')).toBeVisible();
+
+	await page.goto('/game-list');
+	await page.getByRole('button', { name: 'Read the game list' }).click();
+	await expect(page.getByTestId('reading-result')).toBeVisible();
+	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByRole('link', { name: 'Back' }).click();
+	await page.getByTestId('team-links').getByRole('link', { name: 'Season' }).click();
 	await expect(page.getByTestId('part-coming').getByText('Read again')).toBeVisible();
-	await expect(page.getByTestId('season-load-error')).toHaveCount(0);
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
 
-	// An earlier season has no card and no "Add training".
+	// An earlier season has no "Add training".
 	await page.goto('/season?season=2025-2026');
-	await expect(page.getByTestId('game-list-card')).toHaveCount(0);
+	await expect(page.getByTestId('season-empty')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add training' })).toHaveCount(0);
 });
 

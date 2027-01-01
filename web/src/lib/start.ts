@@ -79,14 +79,14 @@ export function openItemText(item: OpenItemView): string {
 	}
 }
 
-/** Where a tap on an open item goes: the "Game list" card, the list of changes, the oldest
+/** Where a tap on an open item goes: the page "Game list", the list of changes, the oldest
  * training day or training, or the one game of an item of games (with `?from=start`, so "Back"
  * returns here). `null` for an item of more games: a tap opens their list below it. */
 export function openItemLink(item: OpenItemView): string | null {
 	switch (item.kind) {
 		case 'reading_held_back':
 		case 'out_of_date':
-			return `${resolve('/season')}#game-list`;
+			return `${resolve('/game-list')}?from=start`;
 		case 'changes':
 			return resolve('/changes');
 		case 'too_few_players':
