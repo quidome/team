@@ -1,19 +1,20 @@
 <!--
 	The start page (story B of start page and season; the quieter start page): the header (the team
 	and today's date, in July and August with the season), what still needs the coordinator (one row
-	for each open item; an item of more games opens their list below it; a past event shows only
-	here), then the events of today until the Sunday of next week grouped by date (each row from
-	`StartEventRow`), the messages to copy when they have something, and the links. Without a
+	for each open item; an item of more games opens their list below it, and a return from one of
+	those games finds it open; a past event shows only here), then the events of today until the
+	Sunday of next week grouped by date (each row from `StartEventRow`), the messages to copy when they have something, and the links. Without a
 	club: only the choose step; in a new season without a team: the date and the choose step above
 	the parts. Not logged in: "Log in".
 -->
 <script lang="ts">
-	import { goto, invalidateAll } from '$app/navigation';
+	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ApiError, openTraining, type StartEvent, type TrainingRow } from '#lib/api/client.js';
 	import ChooseTeam from '#lib/components/ChooseTeam.svelte';
 	import StartEventRow from '#lib/components/StartEventRow.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { gameKey, keepReturn, keyOfOrigin, takeReturn } from '#lib/return.js';
 	import { formatDay, formatLongDay } from '#lib/schedule.js';
 	import {
 		gameItemText,
@@ -23,6 +24,7 @@
 		openItemText,
 		trainingLink
 	} from '#lib/start.js';
+	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -31,6 +33,18 @@
 	/** The open item whose list of games is open. */
 	let expanded = $state<string | null>(null);
 	let error = $state<string | null>(null);
+
+	/** What the page keeps while a game of an open list is shown. */
+	type Return = { kind: string; scrollY: number };
+
+	// A return from a game of an open list shows that list again at the same place, while the item
+	// still has a list; every other visit starts with all lists closed.
+	afterNavigate(({ from }) => {
+		const kept = takeReturn<Return>('start', keyOfOrigin(from));
+		const item = kept && data.start?.open_items.find((item) => item.kind === kept.kind);
+		expanded = item && openItemLink(item) === null ? item.kind : null;
+		if (kept && expanded) tick().then(() => window.scrollTo(0, kept.scrollY));
+	});
 
 	/** A tap on a training: open it when it is not opened yet, then show it; "Back" returns here. */
 	async function open(row: TrainingRow) {
@@ -141,6 +155,11 @@
 												<!-- eslint-disable svelte/no-navigation-without-resolve -- gameLink() builds the address with resolve() -->
 												<a
 													href={gameLink(game.season, game.id)}
+													onclick={() =>
+														keepReturn<Return>('start', gameKey(game.id), {
+															kind: item.kind,
+															scrollY: window.scrollY
+														})}
 													class="flex min-h-11 items-center text-sm underline underline-offset-4"
 													data-testid="open-item-game"
 												>

@@ -388,6 +388,107 @@ test('the open item of more home games opens their list, and a tap opens a game'
 	await expect(page).toHaveURL(new RegExp(`/game/2026-2027/${games[1].id}\\?from=start$`));
 });
 
+test('the schedule of two games in a row: each return finds the list of the open item open', async ({
+	page
+}) => {
+	const errors = watchConsole(page);
+	await page.goto('/');
+	const open = page.locator('[data-testid="open-item"][data-kind="schedule_not_entered"]');
+	const list = page.locator('#open-item-schedule_not_entered').getByTestId('open-item-game');
+	await open.click();
+	const before = await list.count();
+	expect(before).toBeGreaterThan(3);
+	await expect(open).toContainText(`${before} home games: schedule not entered`);
+
+	const entered: string[] = [];
+	const enter = async () => {
+		// A game lower in the list, so the place on the page matters.
+		const game = list.last();
+		await game.scrollIntoViewIfNeeded();
+		const scrolled = await page.evaluate(() => window.scrollY);
+		await game.click();
+		await expect(page).toHaveURL(/\/game\/2026-2027\/\d+\?from=start$/);
+		entered.push(page.url());
+		await page.getByRole('button', { name: 'Mark as entered' }).click();
+		await expect(page.getByTestId('mark-entered')).toHaveAttribute('data-done', 'true');
+		return scrolled;
+	};
+	const expectPlace = async (scrolled: number) => {
+		// The page can be a little shorter, without the row of the done game.
+		const end = await page.evaluate(
+			() => document.documentElement.scrollHeight - window.innerHeight
+		);
+		await expect
+			.poll(() => page.evaluate(() => window.scrollY))
+			.toBeCloseTo(Math.min(scrolled, end), -1);
+	};
+
+	// "Back" on the page of the game.
+	const first = await enter();
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(open).toHaveAttribute('aria-expanded', 'true');
+	await expect(list).toHaveCount(before - 1);
+	await expect(open).toContainText(`${before - 1} home games: schedule not entered`);
+	await expectPlace(first);
+
+	// The browser's back.
+	const second = await enter();
+	await page.goBack();
+	await expect(open).toHaveAttribute('aria-expanded', 'true');
+	await expect(list).toHaveCount(before - 2);
+	await expectPlace(second);
+
+	// A reload, and a visit from another page, are new visits: all lists closed.
+	await page.reload();
+	await expect(open).toHaveAttribute('aria-expanded', 'false');
+	await open.click();
+	await list.first().click();
+	await expect(page).toHaveURL(/\/game\//);
+	await page.goto('/more');
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(open).toHaveAttribute('aria-expanded', 'false');
+
+	// The next tests find the games as they were.
+	for (const url of entered) {
+		await page.goto(url);
+		await page.getByTestId('mark-entered').getByRole('button', { name: 'Undo' }).click();
+		await expect(page.getByTestId('mark-entered')).toHaveAttribute('data-done', 'false');
+	}
+	expect(errors).toEqual([]);
+});
+
+test('a return to an open item that has one game left shows no list', async ({ page }) => {
+	const games = (await comingGames(page)).filter(otherHomeGame).slice(0, 2);
+	let left = 2;
+	await page.route('**/api/start', async (route) => {
+		const start = await (await route.fetch()).json();
+		start.open_items = [
+			{
+				kind: 'schedule_not_entered',
+				second_half: null,
+				games: games.slice(0, left).map((game) => ({
+					season: '2026-2027',
+					id: game.id,
+					date: '2026-10-31',
+					start_time: null,
+					home: game.home,
+					away: game.away
+				}))
+			}
+		];
+		await route.fulfill({ json: start });
+	});
+	await page.goto('/');
+	const open = page.getByTestId('open-item');
+	await open.click();
+	await page.getByTestId('open-item-game').last().click();
+	await expect(page).toHaveURL(/\/game\//);
+	left = 1;
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(open).toHaveText('Home game Sat 31 Oct: schedule not entered');
+	await expect(page.getByTestId('open-item-game')).toHaveCount(0);
+});
+
 test('"Next" shows a home game of another club team with places of the team', async ({ page }) => {
 	// The game of the first test has Table 2 of the team; it is after the two weeks of 12 October,
 	// so the answer moves it in.

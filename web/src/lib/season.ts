@@ -1,6 +1,7 @@
 // The page "Season" (story A of start page and season): the labels, the parts, the empty lines
 // and the week headings. The server sorts the events and gives each one its ISO week.
 import type { EventView } from '#lib/api/client.js';
+import { keepReturn, takeReturn } from '#lib/return.js';
 
 export type What = 'team' | 'duty' | 'training';
 export type When = 'coming' | 'past';
@@ -27,35 +28,19 @@ export const dutyLabels: { value: Duties; label: string }[] = [
 /** The labels at each visit: "Coming" on, no label of "What" or "Duties". */
 export const startLabels = (): Labels => ({ what: [], when: ['coming'], duties: [] });
 
-/** What "Season" keeps while a training or a game opened from it is shown: a return from it (with
- * "Back", the browser's back, or after "Delete training") shows the same labels and place. */
-type Return = { season: string; key: string; labels: Labels; scrollY: number };
-const returnKey = 'team.season.return';
-
-/** The key of what a row opens: the date of a training, `game:<id>` for a game. */
-export const trainingKey = (date: string) => date;
-export const gameKey = (id: number | string) => `game:${id}`;
+/** What "Season" keeps while a training or a game opened from it is shown (`return.ts`). */
+type Return = { season: string; labels: Labels; scrollY: number };
 
 /** Keeps the labels and the place of the page before it opens the training or game of `key`. */
 export function keepForReturn(season: string, key: string, labels: Labels, scrollY: number) {
-	try {
-		sessionStorage.setItem(returnKey, JSON.stringify({ season, key, labels, scrollY }));
-	} catch {
-		// No storage: the return starts with "Coming".
-	}
+	keepReturn<Return>('season', key, { season, labels, scrollY });
 }
 
 /** What was kept for a return from the training or game of `key` in `season`, once; else
  * `null`. */
-export function takeReturn(season: string, key: string | undefined): Return | null {
-	try {
-		const text = sessionStorage.getItem(returnKey);
-		sessionStorage.removeItem(returnKey);
-		const kept = text ? (JSON.parse(text) as Return) : null;
-		return kept && kept.season === season && kept.key === key && kept.labels.duties ? kept : null;
-	} catch {
-		return null;
-	}
+export function takeForReturn(season: string, key: string | undefined): Return | null {
+	const kept = takeReturn<Return>('season', key);
+	return kept?.season === season ? kept : null;
 }
 
 /** What an event is, for the labels of "What". A game kept for its duties or answers shows with the
