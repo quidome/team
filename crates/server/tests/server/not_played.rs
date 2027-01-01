@@ -269,7 +269,7 @@ fn start_game(start: &Value, part: &str, id: i64) -> Option<Value> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|item| item["event"]["game"].clone())
+        .map(|item| item["game"].clone())
         .find(|game| game["id"] == id)
 }
 

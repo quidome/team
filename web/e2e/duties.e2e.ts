@@ -497,7 +497,7 @@ test('"Next" shows a home game of another club team with places of the team', as
 	const event = season.coming.find((e: GameEvent) => e.game?.id === game.id);
 	await page.route('**/api/start', async (route) => {
 		const start = await (await route.fetch()).json();
-		start.next = [...start.next, { event, look: 'normal', side: null, opponent: null }];
+		start.next = [...start.next, { ...event, look: 'normal' }];
 		await route.fulfill({ json: start });
 	});
 	await page.goto('/');

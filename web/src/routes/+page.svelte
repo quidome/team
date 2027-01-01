@@ -10,20 +10,14 @@
 <script lang="ts">
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ApiError, openTraining, type StartEvent, type TrainingRow } from '#lib/api/client.js';
+	import { ApiError, openTraining, type EventView, type TrainingRow } from '#lib/api/client.js';
 	import ChooseTeam from '#lib/components/ChooseTeam.svelte';
 	import StartEventRow from '#lib/components/StartEventRow.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { gameKey, keepReturn, keyOfOrigin, takeReturn } from '#lib/return.js';
 	import { formatDay, formatLongDay } from '#lib/schedule.js';
-	import {
-		gameItemText,
-		gameLink,
-		groupStartByDate,
-		openItemLink,
-		openItemText,
-		trainingLink
-	} from '#lib/start.js';
+	import { groupByDate } from '#lib/season.js';
+	import { gameItemText, gameLink, openItemLink, openItemText, trainingLink } from '#lib/start.js';
 	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -62,8 +56,8 @@
 		}
 	}
 
-	function key(item: StartEvent): string {
-		return item.event.game ? `g${item.event.game.id}` : `t${item.event.date}`;
+	function key(event: EventView): string {
+		return event.game ? `g${event.game.id}` : `t${event.date}`;
 	}
 </script>
 
@@ -81,8 +75,8 @@
 	</nav>
 {/snippet}
 
-{#snippet days(events: StartEvent[], season: string | undefined, label: string)}
-	{#each groupStartByDate(events) as day (day.date)}
+{#snippet days(events: EventView[], season: string | undefined, label: string)}
+	{#each groupByDate(events) as day (day.date)}
 		<section aria-labelledby="{label}-day-{day.date}">
 			<h2
 				id="{label}-day-{day.date}"
@@ -92,8 +86,8 @@
 				{formatDay(day.date)}
 			</h2>
 			<ul>
-				{#each day.events as item (key(item))}
-					<StartEventRow {item} {busy} onOpen={open} gameSeason={season} />
+				{#each day.events as event (key(event))}
+					<StartEventRow {event} {busy} onOpen={open} gameSeason={season} />
 				{/each}
 			</ul>
 		</section>

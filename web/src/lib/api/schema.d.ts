@@ -1184,6 +1184,13 @@ export interface components {
 			/** @description Dutch local date, for example "2026-10-31". */
 			date: string;
 			game?: null | components['schemas']['ScheduleGame'];
+			/** @description `lighter`: nothing is left to do (`team_core::event_look`). */
+			look: components['schemas']['EventLookView'];
+			/** @description The other team; only for a game of the team. */
+			opponent?: string | null;
+			/** @description The event concerns the team (`team_core::is_ours`). */
+			ours: boolean;
+			side?: null | components['schemas']['SideView'];
 			training?: null | components['schemas']['TrainingRow'];
 			/**
 			 * Format: int32
@@ -1959,7 +1966,7 @@ export interface components {
 			 *     the trainings from today until the Sunday of next week, in time order; when there are
 			 *     none, the first coming one.
 			 */
-			next: components['schemas']['StartEvent'][];
+			next: components['schemas']['EventView'][];
 			/** @description What still needs the coordinator, in the order of the start page. */
 			open_items: components['schemas']['OpenItemView'][];
 			/**
@@ -1969,15 +1976,6 @@ export interface components {
 			show_season: boolean;
 			/** @description Today, the Dutch date, for example "2026-11-10". */
 			today: string;
-		};
-		/** @description One event of the start page: the event as on "Season", and how its row looks. */
-		StartEvent: {
-			event: components['schemas']['EventView'];
-			/** @description `lighter`: nothing is left to do (`team_core::event_look`). */
-			look: components['schemas']['EventLookView'];
-			/** @description The other team; only for a game of the team. */
-			opponent?: string | null;
-			side?: null | components['schemas']['SideView'];
 		};
 		/** @description The team of the current season. */
 		TeamPageView: {

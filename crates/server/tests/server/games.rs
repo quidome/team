@@ -808,12 +808,7 @@ async fn next_shows_a_home_game_of_another_club_team_with_a_place_of_the_team(po
     .await;
     set_place(&reader, ours, "table", 1, Some(M16_1)).await;
     let answer = start(&reader).await;
-    let next: Vec<Value> = answer["next"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["event"].clone())
-        .collect();
+    let next: Vec<Value> = answer["next"].as_array().unwrap().clone();
     let duty_ids: Vec<i64> = next
         .iter()
         .filter(|event| event["game"]["reason"] == "duty")
@@ -837,7 +832,7 @@ async fn look_in_next(reader: &Reader, find: impl Fn(&Value) -> bool) -> String 
         .as_array()
         .unwrap()
         .iter()
-        .find(|item| find(&item["event"]))
+        .find(|item| find(item))
         .map(|item| item["look"].as_str().unwrap().to_owned())
         .unwrap()
 }
@@ -916,6 +911,76 @@ async fn a_row_of_the_start_page_is_lighter_when_nothing_is_left_to_do(pool: PgP
     assert_eq!(look_in_next(&reader, today).await, "normal");
     ok(&reader, "PUT", "/api/trainings/2026-10-26/checked", None).await;
     assert_eq!(look_in_next(&reader, today).await, "lighter");
+}
+
+/// The row of game `id` on "Season" of 2026-2027.
+async fn season_row(reader: &Reader, id: i64) -> Value {
+    let answer = ok(reader, "GET", "/api/season?season=2026-2027", None).await;
+    ["coming", "past"]
+        .iter()
+        .flat_map(|part| answer[part].as_array().unwrap())
+        .find(|event| event["game"]["id"] == id)
+        .unwrap()
+        .clone()
+}
+
+#[sqlx::test(migrator = "team::db::MIGRATOR")]
+async fn the_rows_of_season_say_what_is_lighter_and_ours(pool: PgPool) {
+    let mut reader = Reader::chosen(pool).await;
+    reader.read_good().await;
+    let look = |row: &Value| {
+        (
+            row["look"].as_str().unwrap().to_owned(),
+            row["ours"].as_bool().unwrap(),
+        )
+    };
+    // A past home game of another club team: not ours and nothing to do, also with a place of
+    // another team; with a place of the team it is ours and must be checked.
+    let row = season_row(&reader, X12_3_OCT).await;
+    assert_eq!(look(&row), ("lighter".to_owned(), false));
+    assert!(row["side"].is_null() && row["opponent"].is_null(), "{row}");
+    set_place(&reader, X12_3_OCT, "table", 2, Some(M16_2)).await;
+    let row = season_row(&reader, X12_3_OCT).await;
+    assert_eq!(look(&row), ("lighter".to_owned(), false));
+    set_place(&reader, X12_3_OCT, "table", 1, Some(M16_1)).await;
+    let row = season_row(&reader, X12_3_OCT).await;
+    assert_eq!(look(&row), ("normal".to_owned(), true));
+    let check = format!("{}/checked?kind=duty", game_path(X12_3_OCT));
+    ok(&reader, "PUT", &check, None).await;
+    let row = season_row(&reader, X12_3_OCT).await;
+    assert_eq!(look(&row), ("lighter".to_owned(), true));
+
+    // A coming one is normal; it is ours only with a place of the team.
+    let row = season_row(&reader, X12_31_OCT).await;
+    assert_eq!(look(&row), ("normal".to_owned(), false));
+    set_place(&reader, X12_31_OCT, "table", 1, Some(M16_1)).await;
+    let row = season_row(&reader, X12_31_OCT).await;
+    assert_eq!(look(&row), ("normal".to_owned(), true));
+
+    // A past game of the team that is not checked, now and when its season is over.
+    let row = season_row(&reader, AWAY_10_OCT).await;
+    assert_eq!(look(&row), ("normal".to_owned(), true));
+    assert_eq!(row["side"], "away");
+    assert!(!row["opponent"].as_str().unwrap().contains("Blue Drakes"));
+    reader.harness.clock.set(utc(2027, 7, 10, 12, 0));
+    reader.log_in_again().await;
+    let row = season_row(&reader, AWAY_10_OCT).await;
+    assert_eq!(look(&row), ("normal".to_owned(), true));
+}
+
+#[sqlx::test(migrator = "team::db::MIGRATOR")]
+async fn a_checked_duty_game_of_today_is_lighter_with_an_open_place(pool: PgPool) {
+    let mut reader = Reader::chosen(pool).await;
+    reader.read_good().await;
+    // Sat 31 Oct, after the game of 13:00.
+    reader.harness.clock.set(utc(2026, 10, 31, 15, 0));
+    reader.log_in_again().await;
+    set_place(&reader, X12_31_OCT, "table", 1, Some(M16_1)).await;
+    let it = |event: &Value| event["game"]["id"] == X12_31_OCT;
+    assert_eq!(look_in_next(&reader, it).await, "normal");
+    let check = format!("{}/checked?kind=duty", game_path(X12_31_OCT));
+    ok(&reader, "PUT", &check, None).await;
+    assert_eq!(look_in_next(&reader, it).await, "lighter");
 }
 
 // The players on the places (story B of duties, step 3). The games are from the real game list:

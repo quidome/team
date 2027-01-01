@@ -25,12 +25,7 @@ async fn ok(reader: &Reader, method: &str, path: &str, body: Option<Value>) -> V
 
 /// The events of `key` ("next") as on "Season", without how they look.
 fn events(answer: &Value, key: &str) -> Vec<Value> {
-    answer[key]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["event"].clone())
-        .collect()
+    answer[key].as_array().unwrap().clone()
 }
 
 /// The open item of `kind`, if any.
@@ -245,7 +240,7 @@ async fn next_has_the_team_games_and_trainings_of_two_weeks(pool: PgPool) {
     // A game of the team says home or away and its opponent; a training has neither. Nothing is
     // checked yet, so every row is normal.
     for item in answer["next"].as_array().unwrap() {
-        let game = &item["event"]["game"];
+        let game = &item["game"];
         if game.is_null() {
             assert!(
                 item["side"].is_null() && item["opponent"].is_null(),

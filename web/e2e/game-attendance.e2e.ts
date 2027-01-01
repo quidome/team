@@ -166,10 +166,8 @@ test('two taps from "Next" save an answer', async ({ page }) => {
 		const start = await response.json();
 		start.next = [
 			{
-				event: {
-					...event,
-					game: { ...event.game, attendance: { coming: 6, not_coming: 0, no_answer: 2 } }
-				},
+				...event,
+				game: { ...event.game, attendance: { coming: 6, not_coming: 0, no_answer: 2 } },
 				look: 'normal',
 				side: 'away',
 				opponent: 'Rivals'

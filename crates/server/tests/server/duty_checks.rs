@@ -407,7 +407,7 @@ async fn the_list_of_the_start_page_has_no_past_event(pool: PgPool) {
         .as_array()
         .unwrap()
         .iter()
-        .map(|item| item["event"]["date"].as_str().unwrap())
+        .map(|item| item["date"].as_str().unwrap())
         .collect();
     assert!(dates.iter().all(|date| *date >= "2026-10-12"), "{dates:?}");
     assert_eq!(item_games(&reader, "duty_games_not_checked").await, [id]);

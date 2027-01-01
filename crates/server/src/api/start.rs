@@ -1,7 +1,7 @@
 //! `GET /api/start`: the start page (story B of start page and season, and the quieter start
-//! page): the open items, the duty games of the last date with duties, and the events of this
-//! week and next week with how each looks, in one answer. Each open item comes from the function
-//! of its source: the "Game list" card, the list of changes, the page of a game, "Attendance".
+//! page): the open items, and the events of this week and next week as on "Season", in one
+//! answer. Each open item comes from the function of its source: the page "Game list", the list of
+//! changes, the page of a game, "Attendance".
 
 use std::collections::BTreeMap;
 
@@ -9,18 +9,16 @@ use axum::Json;
 use axum::extract::State;
 use serde::Serialize;
 use team_core::{
-    DutyKind, ENOUGH_PLAYERS, Event, EventKind, EventLook, Game, GameWarnings, HalfCount,
-    HomeOrAway, NotCheckedGame, NotCheckedGames, OpenItem, PlacesOf, PlayerId, ReadingState,
-    ScheduleReason, Season, duty_games_not_checked, event_look, games_not_checked, next_events,
-    open_item_seasons, open_items, open_places_games, schedule_not_entered, team_side,
+    DutyKind, ENOUGH_PLAYERS, Game, GameWarnings, HalfCount, NotCheckedGame, NotCheckedGames,
+    OpenItem, PlayerId, ReadingState, ScheduleReason, Season, duty_games_not_checked,
+    games_not_checked, next_events, open_item_seasons, open_items, open_places_games,
+    schedule_not_entered,
 };
 use utoipa::ToSchema;
 
 use super::format::{clock_time, day};
 use super::messages::{committee_offered, week_text};
-use super::season::{
-    EventView, SeasonGames, coming_view, games_of, places_of_season, trainings_of,
-};
+use super::season::{EventView, coming_view, games_of, places_of_season, trainings_of};
 use crate::app::AppState;
 use crate::clock::{current_season, in_netherlands};
 use crate::error::AppError;
@@ -38,72 +36,9 @@ pub struct StartAnswer {
     /// The games of the team, the home games of other club teams with places of the team, and
     /// the trainings from today until the Sunday of next week, in time order; when there are
     /// none, the first coming one.
-    pub next: Vec<StartEvent>,
+    pub next: Vec<EventView>,
     /// The messages the start page offers.
     pub messages: MessagesView,
-}
-
-/// One event of the start page: the event as on "Season", and how its row looks.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct StartEvent {
-    pub event: EventView,
-    /// `lighter`: nothing is left to do (`team_core::event_look`).
-    pub look: EventLookView,
-    /// Home or away; only for a game of the team.
-    pub side: Option<SideView>,
-    /// The other team; only for a game of the team.
-    pub opponent: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum EventLookView {
-    Normal,
-    Lighter,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum SideView {
-    Home,
-    Away,
-}
-
-/// `view` (of `event`) with its look, and for a game of the team its side and opponent.
-fn start_event(
-    event: &Event,
-    view: EventView,
-    places: &PlacesOf,
-    games: &SeasonGames,
-) -> StartEvent {
-    let mut start = StartEvent {
-        look: EventLookView::Normal,
-        side: None,
-        opponent: None,
-        event: view,
-    };
-    let checked = start.event.game.as_ref().is_some_and(|game| game.checked);
-    let game_places = match event.kind {
-        EventKind::Game(scheduled) => places.get(&scheduled.game.source_id),
-        EventKind::Training(..) => None,
-    };
-    if event_look(event, game_places, checked) == EventLook::Lighter {
-        start.look = EventLookView::Lighter;
-    }
-    if let (EventKind::Game(scheduled), Some(club), Some(team)) =
-        (event.kind, &games.club, &games.team)
-    {
-        if scheduled.reason != ScheduleReason::TeamGame {
-            return start;
-        }
-        let (side, opponent) = team_side(&scheduled.game, club.number, team.number);
-        start.side = Some(match side {
-            HomeOrAway::Home => SideView::Home,
-            HomeOrAway::Away => SideView::Away,
-        });
-        start.opponent = Some(opponent.to_owned());
-    }
-    start
 }
 
 /// Which buttons the part "Messages" shows.
@@ -338,7 +273,7 @@ pub async fn get(State(state): State<AppState>) -> Result<Json<StartAnswer>, App
     let today = now.date();
     let current = current_season(clock);
 
-    // The game list: the same rule as the "Game list" card. Without any club there is no reading.
+    // The game list: the same rule as the page "Game list". Without any club there is no reading.
     let reading = match reading::target(&state.pool, clock).await? {
         Some(target) => {
             let status = readings::status(&state.pool, clock, &target).await?;
@@ -445,10 +380,7 @@ pub async fn get(State(state): State<AppState>) -> Result<Json<StartAnswer>, App
     );
     let next = next_events(&events, &places, today)
         .into_iter()
-        .map(|event| {
-            coming_view(event, &places, &games.duties, true, now)
-                .map(|view| start_event(event, view, &places, &games))
-        })
+        .map(|event| coming_view(event, &places, &games, true, now))
         .collect::<Result<_, _>>()?;
 
     let messages = MessagesView {

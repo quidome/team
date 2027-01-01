@@ -2,9 +2,9 @@
 import { resolve } from '$app/paths';
 import type {
 	DriverGameView,
+	EventView,
 	OpenGame,
 	OpenItemView,
-	StartEvent,
 	TooFewGameView
 } from '#lib/api/client.js';
 import { formatDay } from '#lib/schedule.js';
@@ -160,25 +160,12 @@ export function trainingLink(date: string): string {
 	return `${resolve('/training/[date]', { date })}?from=start`;
 }
 
-/** The events of the start page grouped by date; the order of the server stays. */
-export function groupStartByDate(events: StartEvent[]): { date: string; events: StartEvent[] }[] {
-	const days: { date: string; events: StartEvent[] }[] = [];
-	for (const item of events) {
-		const last = days.at(-1);
-		if (last?.date === item.event.date) last.events.push(item);
-		else days.push({ date: item.event.date, events: [item] });
-	}
-	return days;
-}
-
 /** The first line of a game on the start page: "Home game against …" or "Away game at …" for a
  * game of the team, else the two teams. */
-export function gameTitle(item: StartEvent): string {
-	const game = item.event.game;
+export function gameTitle(event: EventView): string {
+	const { game, side, opponent } = event;
 	if (!game) return '';
-	if (item.side && item.opponent)
-		return item.side === 'home'
-			? `Home game against ${item.opponent}`
-			: `Away game at ${item.opponent}`;
+	if (side && opponent)
+		return side === 'home' ? `Home game against ${opponent}` : `Away game at ${opponent}`;
 	return `${game.home} – ${game.away}`;
 }

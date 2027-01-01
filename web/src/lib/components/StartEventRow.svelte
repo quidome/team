@@ -7,7 +7,7 @@
 	game (with `gameSeason`) or the training.
 -->
 <script lang="ts">
-	import type { StartEvent, TrainingRow } from '#lib/api/client.js';
+	import type { EventView, TrainingRow } from '#lib/api/client.js';
 	import { countText } from '#lib/attendance.js';
 	import { placesWarnings, rowPlacesText } from '#lib/duties.js';
 	import { formatDay } from '#lib/schedule.js';
@@ -15,25 +15,25 @@
 	import { checkedText, statusText } from '#lib/trainings.js';
 
 	let {
-		item,
+		event,
 		busy,
 		onOpen,
 		gameSeason
 	}: {
-		item: StartEvent;
+		event: EventView;
 		busy: boolean;
 		onOpen: (row: TrainingRow) => void;
 		/** The season of the game: a tap opens its page. No link without it. */
 		gameSeason?: string;
 	} = $props();
 
-	const lighter = $derived(item.look === 'lighter');
+	const lighter = $derived(event.look === 'lighter');
 	const rowClass =
 		'grid min-h-11 w-full grid-cols-[0.25rem_3.25rem_minmax(0,1fr)] gap-x-3 px-2 py-3 text-left';
 </script>
 
-{#if item.event.game}
-	{@const game = item.event.game}
+{#if event.game}
+	{@const game = event.game}
 	{@const ofTeam = game.reason === 'team'}
 	{@const gone = !game.in_list}
 	{@const count =
@@ -43,7 +43,7 @@
 		data-testid="game"
 		data-id={game.id}
 		data-of-team={ofTeam}
-		data-look={item.look}
+		data-look={event.look}
 	>
 		{#snippet content()}
 			<span
@@ -64,7 +64,7 @@
 					class={['block leading-snug', !lighter && 'font-semibold', gone && 'line-through']}
 					data-testid="game-title"
 				>
-					{gameTitle(item)}
+					{gameTitle(event)}
 				</span>
 				{#if ofTeam}
 					<span class="block text-sm text-muted-foreground">
@@ -103,9 +103,9 @@
 			<div class={rowClass}>{@render content()}</div>
 		{/if}
 	</li>
-{:else if item.event.training}
-	{@const row = item.event.training}
-	<li class="border-b" data-testid="training-row" data-date={row.date} data-look={item.look}>
+{:else if event.training}
+	{@const row = event.training}
+	<li class="border-b" data-testid="training-row" data-date={row.date} data-look={event.look}>
 		<button
 			type="button"
 			class={[rowClass, 'disabled:opacity-60']}

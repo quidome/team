@@ -66,13 +66,13 @@ test('a game marked "Not played" says so on the start page', async ({ page }) =>
 		const event = season.past.find((e: { game?: { id: number } }) => e.game?.id === AWAY_10_OCT);
 		await page.route('**/api/start', async (route) => {
 			const start = await (await route.fetch()).json();
-			start.next = [{ event, look: 'lighter', side: 'away', opponent: 'De Dunckers M16 3' }];
+			start.next = [event];
 			await route.fulfill({ json: start });
 		});
 		await page.goto('/');
 		const row = page.getByTestId('next').locator(`[data-testid="game"][data-id="${AWAY_10_OCT}"]`);
 		await expect(row).toHaveAttribute('data-look', 'lighter');
-		await expect(row.getByTestId('game-title')).toHaveText('Away game at De Dunckers M16 3');
+		await expect(row.getByTestId('game-title')).toHaveText('Away game at Woodpeckers M16 3');
 		await expect(row.getByTestId('game-not-played')).toHaveText('Not played');
 	} finally {
 		await page.request.delete(apiPath(AWAY_10_OCT, 'not-played'), origin);

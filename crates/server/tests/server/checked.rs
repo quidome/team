@@ -330,14 +330,6 @@ fn row_checked(events: &Value, id: i64) -> Option<bool> {
         .as_array()
         .unwrap()
         .iter()
-        // A row of the start page holds the event as on "Season" under "event".
-        .map(|row| {
-            if row["event"].is_null() {
-                row
-            } else {
-                &row["event"]
-            }
-        })
         .find(|event| event["game"]["id"] == id)
         .map(|event| event["game"]["checked"].as_bool().unwrap())
 }
@@ -614,8 +606,8 @@ async fn the_row_of_a_game_of_today_says_started_from_its_start_time(pool: PgPoo
             .as_array()
             .unwrap()
             .iter()
-            .find(|item| item["event"]["game"]["id"] == AWAY_10_OCT)
-            .map(|item| item["event"]["game"]["started"].as_bool().unwrap())
+            .find(|item| item["game"]["id"] == AWAY_10_OCT)
+            .map(|item| item["game"]["started"].as_bool().unwrap())
     };
     // Saturday 10 October, 15:00 in the Netherlands (13:00 UTC).
     reader.harness.clock.set(utc(2026, 10, 10, 12, 59));
