@@ -459,6 +459,37 @@ test('"Back" returns to the page the training was opened from', async ({ page })
 	await expect(page).toHaveURL(/\/$/);
 });
 
+test('"Back" after "Change" of the date keeps the filters and the place', async ({ page }) => {
+	await page.goto('/season');
+	await chooseFilter(page, 'Type', 'Trainings');
+	await month(page).selectOption({ label: 'Nov' });
+	const top = async () =>
+		Math.round((await list(page).locator('[data-day="2026-11-17"]').boundingBox())!.y);
+	const before = await top();
+	await list(page)
+		.locator('[data-day="2026-11-29"]')
+		.getByTestId('training-row')
+		.getByRole('button')
+		.first()
+		// Not a tap: that scrolls the row into view, and then the place is another one.
+		.dispatchEvent('click');
+	await expect(page).toHaveURL(/\/training\/2026-11-29$/);
+
+	// Two changes; the second one sets the first date again.
+	for (const date of ['2026-11-30', '2026-11-29']) {
+		await page.getByRole('button', { name: 'Change' }).click();
+		const change = page.getByTestId('change-training');
+		await change.getByLabel('Date').fill(date);
+		await change.getByRole('button', { name: 'Save' }).click();
+		await expect(page).toHaveURL(new RegExp(`/training/${date}$`));
+	}
+	await page.getByRole('link', { name: 'Back' }).click();
+	await expect(page).toHaveURL(/\/season\?season=2026-2027$/);
+	await expectFilter(page, 'Type', 'Trainings');
+	await expectMonth(page, 'Nov');
+	expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+});
+
 test('a return from a training or a game keeps the filters and the place', async ({ page }) => {
 	await page.goto('/season');
 	await chooseFilter(page, 'Team', 'All teams');
