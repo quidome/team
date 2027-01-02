@@ -27,14 +27,19 @@ pub struct Event<'a> {
     pub kind: EventKind<'a>,
 }
 
+/// The ISO week of `date` (Monday to Sunday): its number, its Monday and its Sunday. `None` is not
+/// reached for a date that chrono can hold.
+pub fn iso_week(date: NaiveDate) -> Option<(u32, NaiveDate, NaiveDate)> {
+    let week = date.iso_week();
+    let monday = NaiveDate::from_isoywd_opt(week.year(), week.week(), Weekday::Mon)?;
+    let sunday = monday.checked_add_days(Days::new(6))?;
+    Some((week.week(), monday, sunday))
+}
+
 impl Event<'_> {
-    /// The ISO week of the date (Monday to Sunday): its number, its Monday and its Sunday.
-    /// `None` is not reached for a date that chrono can hold.
+    /// The ISO week of the date (`iso_week`).
     pub fn week(&self) -> Option<(u32, NaiveDate, NaiveDate)> {
-        let week = self.date.iso_week();
-        let monday = NaiveDate::from_isoywd_opt(week.year(), week.week(), Weekday::Mon)?;
-        let sunday = monday.checked_add_days(Days::new(6))?;
-        Some((week.week(), monday, sunday))
+        iso_week(self.date)
     }
 
     /// The order within a date: known start times in time order, then unknown; at the same time

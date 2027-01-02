@@ -373,6 +373,14 @@ async fn a_game_no_longer_of_the_team_with_answers_stays_reachable(pool: PgPool)
     assert_eq!(status, 200, "{page}");
     assert_eq!(page["game"]["reason"], "kept");
     assert!(page["attendance"].is_null());
+    // The answer keeps it on "Season", as ours.
+    let season = ok(&reader, "GET", "/api/season?season=2026-2027", None).await;
+    let row = ["coming", "past"]
+        .iter()
+        .flat_map(|part| season[part].as_array().unwrap())
+        .find(|event| event["game"]["id"] == id)
+        .unwrap();
+    assert_eq!(row["ours"], true);
 }
 
 /// The count of the game `id` in the events `events` of an answer.

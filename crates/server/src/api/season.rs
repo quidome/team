@@ -15,9 +15,9 @@ use team_core::{
     PlayerRole, Schedule, ScheduleReason, ScheduledGame, Season, SeasonEvents, SeasonList,
     StoredDuties, StoredGame, Team, TeamNumber, TeamRef, Training, WeeklyTraining,
     answers_in_effect, check_kind, display_names, event_look, game_checked, game_list, game_places,
-    game_warnings, half_seasons, is_ours, kept_games, not_entered, open_places, players_playing_on,
-    plays_games_on, plays_the_game, required_duties, row_count, schedule, season_events,
-    season_list, started, team_games, team_side,
+    game_warnings, half_seasons, has_record, is_ours, iso_week, kept_games, not_entered,
+    open_places, players_playing_on, plays_games_on, plays_the_game, required_duties, row_count,
+    schedule, season_events, season_list, started, team_games, team_side,
 };
 use utoipa::ToSchema;
 
@@ -330,15 +330,13 @@ impl SeasonDuties {
         kept_games(&self.stored, &self.assignments, &self.attendance.answered())
     }
 
-    /// The team has a record at the game `source_id`: a number of drivers above 0, a player on a
-    /// place, or an answer.
+    /// The team has a record at the game `source_id` (`team_core::has_record`).
     pub fn has_record(&self, source_id: i64) -> bool {
-        self.stored
-            .get(&source_id)
-            .and_then(|stored| stored.drivers)
-            .is_some_and(|drivers| drivers > 0)
-            || !self.assignments_of(source_id).is_empty()
-            || self.attendance.answers.contains_key(&source_id)
+        has_record(
+            self.stored.get(&source_id),
+            self.assignments_of(source_id),
+            self.attendance.answers.contains_key(&source_id),
+        )
     }
 
     /// The list of the page of the game `scheduled`, what is stored beside it, and whether it has
@@ -566,6 +564,8 @@ pub struct SeasonAnswer {
     pub current_season: String,
     /// Dutch date: events of today and later are coming.
     pub today: String,
+    /// The week of today, for the line "Today" without an event.
+    pub today_week: WeekView,
     /// The first and last day of the season, for "Add training".
     pub season_first_day: String,
     pub season_last_day: String,
@@ -591,6 +591,28 @@ pub enum GamesState {
     TeamNeeded,
     /// An earlier season without a chosen team: only trainings.
     None,
+}
+
+/// An ISO week, as in `EventView`.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct WeekView {
+    /// The ISO week number.
+    pub week: u32,
+    /// The Monday and the Sunday of the week.
+    pub week_first_day: String,
+    pub week_last_day: String,
+}
+
+impl WeekView {
+    fn of(date: NaiveDate) -> Result<Self, StoreError> {
+        let (week, monday, sunday) =
+            iso_week(date).ok_or_else(|| StoreError::Invalid(format!("no week for {date}")))?;
+        Ok(Self {
+            week,
+            week_first_day: day(monday),
+            week_last_day: day(sunday),
+        })
+    }
 }
 
 /// One event: a game or a training (or a training day not opened). Exactly one of `game` and
@@ -755,6 +777,7 @@ pub async fn get(
         season: season.to_string(),
         current_season: current.to_string(),
         today: day(today),
+        today_week: WeekView::of(today)?,
         season_first_day: day(season.first_day()),
         season_last_day: day(season.last_day()),
         seasons: seasons.iter().map(ToString::to_string).collect(),

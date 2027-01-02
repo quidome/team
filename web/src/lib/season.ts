@@ -126,36 +126,21 @@ export function groupByDate(events: EventView[]): { date: string; events: EventV
 type Week = Pick<EventView, 'week' | 'week_first_day' | 'week_last_day'>;
 type Day = { date: string; events: EventView[] };
 
-/** The ISO week of `date`, for today without an event; the server gives the week of each event. */
-function weekOf(date: string): Week {
-	const dayLength = 24 * 60 * 60 * 1000;
-	const monday = (time: number) => time - ((new Date(time).getUTCDay() + 6) % 7) * dayLength;
-	const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
-	const first = monday(Date.parse(`${date}T12:00:00Z`));
-	// The year of an ISO week is that of its Thursday; 4 January is always in week 1.
-	const year = new Date(first + 3 * dayLength).getUTCFullYear();
-	const weekOne = monday(Date.parse(`${year}-01-04T12:00:00Z`));
-	return {
-		week: Math.round((first - weekOne) / (7 * dayLength)) + 1,
-		week_first_day: iso(first),
-		week_last_day: iso(first + 6 * dayLength)
-	};
-}
-
-/** The events grouped by week, then by date, in their order. With `today`, that date is always one
- * of the days, also without an event. */
+/** The events grouped by week, then by date, in their order. With `today` (its date and its week, from the server), that date is always one of
+ * the days, also without an event. */
 export function groupByWeek(
 	events: EventView[],
-	today: string | null
+	today: { date: string; week: Week } | null
 ): { week: Week; days: Day[] }[] {
 	const days = groupByDate(events);
-	if (today && !days.some((day) => day.date === today)) {
-		const next = days.findIndex((day) => day.date > today);
-		days.splice(next === -1 ? days.length : next, 0, { date: today, events: [] });
+	if (today && !days.some((day) => day.date === today.date)) {
+		const next = days.findIndex((day) => day.date > today.date);
+		days.splice(next === -1 ? days.length : next, 0, { date: today.date, events: [] });
 	}
 	const weeks: { week: Week; days: Day[] }[] = [];
 	for (const day of days) {
-		const week = day.events[0] ?? weekOf(day.date);
+		const week = day.events[0] ?? today?.week;
+		if (!week) continue;
 		const last = weeks.at(-1);
 		if (last?.week.week_first_day === week.week_first_day) last.days.push(day);
 		else weeks.push({ week, days: [day] });

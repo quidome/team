@@ -145,25 +145,39 @@ pub fn club_teams(
     teams
 }
 
+/// The team has a record at a game: drivers are set above 0, a player is on a place
+/// (`assignments`), or a player answered (`answered`).
+pub fn has_record(
+    duties: Option<&StoredDuties>,
+    assignments: &[Assignment],
+    answered: bool,
+) -> bool {
+    answered
+        || !assignments.is_empty()
+        || duties
+            .and_then(|duties| duties.drivers)
+            .is_some_and(|drivers| drivers > 0)
+}
+
 /// The games that stay on "Season" for their duties or answers, also when they left the game list or are no
-/// longer in the schedule: a place names a team, drivers are set above 0, a player is on a place
-/// (`assignments`, by game), or a player answered (`answered`).
+/// longer in the schedule: a place names a team, or the team has a record (`has_record`;
+/// `assignments` and `answered` by game).
 pub fn kept_games(
     stored: &BTreeMap<i64, StoredDuties>,
     assignments: &BTreeMap<i64, Vec<Assignment>>,
     answered: &BTreeSet<i64>,
 ) -> BTreeSet<i64> {
     stored
-        .iter()
-        .filter(|(_, duties)| !duties.teams.is_empty() || duties.drivers.is_some_and(|d| d > 0))
-        .map(|(&id, _)| id)
-        .chain(
-            assignments
-                .iter()
-                .filter(|(_, list)| !list.is_empty())
-                .map(|(&id, _)| id),
-        )
-        .chain(answered.iter().copied())
+        .keys()
+        .chain(assignments.keys())
+        .chain(answered)
+        .copied()
+        .filter(|id| {
+            let duties = stored.get(id);
+            let on_places = assignments.get(id).map_or(&[][..], Vec::as_slice);
+            duties.is_some_and(|duties| !duties.teams.is_empty())
+                || has_record(duties, on_places, answered.contains(id))
+        })
         .collect()
 }
 
@@ -1365,6 +1379,21 @@ mod tests {
             kept_games(&stored, &BTreeMap::new(), &BTreeSet::new()),
             BTreeSet::from([1, 2])
         );
+    }
+
+    #[test]
+    fn a_record_is_drivers_above_0_a_player_on_a_place_or_an_answer() {
+        let drivers = |drivers| StoredDuties {
+            drivers,
+            ..StoredDuties::default()
+        };
+        assert!(has_record(Some(&drivers(Some(1))), &[], false));
+        assert!(has_record(None, &[], true));
+        assert!(!has_record(Some(&drivers(Some(0))), &[], false));
+        assert!(!has_record(None, &[], false));
+        // A place that names a team keeps the game, but is no record of the team.
+        let named = teams(&[((PlaceKind::Referee, 2), CLUB_TEAM)]);
+        assert!(!has_record(Some(&named), &[], false));
     }
 
     #[test]

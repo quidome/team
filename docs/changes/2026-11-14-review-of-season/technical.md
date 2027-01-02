@@ -124,3 +124,72 @@ label "Not entered".
 ## Review findings
 <Written by `/review`. Under each finding the builder adds a dated line: fixed (how), or not
 fixed (why).>
+
+### Build review (2027-01-01, a fresh agent)
+
+Read: the diff `main..HEAD` (steps 2–5; step 1 as it is now in the code). Run: the tests of
+`team_core`, `season::` and `start::` of the server, clippy, `cargo fmt --check`, `svelte-check`
+and lint: all pass. Probes in Chromium on an own server and database with the built front end. Not
+run by this review: the browser tests of the project, and a real phone.
+
+- **R1 (bug, to fix): the line "No games of other teams in …" is out of view.** In the current season, when no event fits, the page still goes to the line "Today", and the empty line is above the list, so it is behind the top part. The coordinator sees only "Today" and an empty screen. This breaks story 1 ("every message and hint is in view") and the purpose of the empty line in story 2. The same holds for "No trainings in …" and "No games of the team in …"; an earlier season has no "Today" line, so it is not affected. The test "filters that leave no event say so" cannot see it: it checks the text, not `toBeInViewport()`. *Checked: run at 390 x 844 with no game that is not ours, "Not ours" chosen: the line is at 69–121 px, the top part ends at 169 px. `season/+page.svelte` (`no-events`), `place.ts` (`goToDate`).*
+  - *2027-01-01*: fixed: the line shows below the line "Today"; the tests check that nothing covers it.
+- **R2 (rule broken): the front end works out the ISO week.** `weekOf` in `web/src/lib/season.ts` repeats `Event::week` of the core, for today without an event. Decision 0022 (valid): the core gives the ISO week, "the front end only groups and formats". It is not under Deviations. Let the server give the week of today in the answer of `/api/season`, or record the exception. *Checked: reading; `weekOf` gives the right week for 5 dates around the turn of a year, so no wrong result now.*
+  - *2027-01-01*: fixed: `/api/season` gives `today_week` (`iso_week` of the core); `weekOf` is gone.
+- **R3 (logic in the wrong place): half of the rule "ours" is in the server.** `SeasonDuties::has_record` (`api/season.rs`) decides that drivers above 0, a player on a place or an answer makes a game ours. That is a product rule (decision 0001), and it repeats three of the four conditions of `team_core::kept_games`. A new reason to keep a game must now be added in two places, or the game is kept but "Not ours". The technical spec asked for it this way. Suggestion: one function in `contribution/duties.rs` that both use. No test covers these three reasons: the core test gets `has_record` as a given value, and the one server test that reads `ours` has only games that are ours by a place or as a team game. If `has_record` always gave `false`, that server test would still pass; step 3 asked for a test "kept by drivers, a player, an answer". *Checked: reading both functions (they agree now); search for `"ours"` in `crates/server/tests`.*
+  - *2027-01-01*: fixed: `has_record` is in `contribution/duties.rs`, and `kept_games` uses it. Tests: each reason in the core; an answer, a number of drivers and a place of another team in `/api/season`.
+- **R4 (sibling missed): two ways to a training lose the filters and the place.** Story 2 says that a return from a training shows both. "Add training" opens the training without `keepForReturn`, which `open` and `openGame` do call. And after "Change" to another date on the page of a training, the key of the return is the new date, so what was kept is dropped. In both cases "Back" opens "Season" with "Ours", "All types" at today. Both were so before this change. *Checked: "Add training" by a run (Trainings, March; after "Back": All types, Today); "Change" by a trace of `keyOfOrigin` and `takeReturn`, not run.*
+  - *2027-01-01*: not fixed: it was so before this change. The coordinator decides (see A2).
+- **R5 (note): on a low screen a change of filter can hide the filters.** The top part scrolls away there, and a change of filter that removes the first day calls `goToDate`, which puts the next day at the top. So after a choice in "Type" the coordinator must scroll up again for "Team". *Checked: run at 844 x 390, from the top of the page, "Games": the page moves 161 px and the lists are out of view.*
+  - *2027-01-01*: not fixed: the spec says that the top part scrolls away on a low screen and that the list stays at the date in view.
+- **R6 (note): the lists have text of 14 px below 360 px wide.** Safari on an iPhone zooms in when a field with text below 16 px gets the focus. Then the page no longer fits the width. *Checked: the size by a run at 320 px; the zoom is known behaviour of Safari, not checked on a phone.*
+  - *2027-01-01*: not fixed: at 320 px the three lists do not fit with text of 16 px. For the check on the phone of the coordinator it does not matter when that phone is wider.
+- **R7 (docs, for Close at the latest): `docs/architecture.md` is changed only in part.** Still false: "Each event of the list is a `StartEvent`" (this type is gone) and the "Game list" card as a source (`GET /api/start`); the bullet 'The "Game list" card … loads `/api/season` again itself' under "The page Season"; the "Game list" card at `readings.rs` and at `GET /api/readings/latest`; `event_look` under `start_page` (now `event_row`, which is not named, nor `is_ours`); "`/more` (links to Team, Players and Settings)"; "the grouping in `src/lib/start.ts`" (`groupByDate` is in `season.ts`). In `docs/product/`, `season.md`, `start-page.md`, `schedule.md`, `read-the-game-list.md`, `duties.md` and `trainings-and-attendance.md` still describe the labels, the card or "Show cancelled"; that is work for Close. *Checked: search for `StartEvent|Game list" card|Show cancelled|labels|event_look` in `docs/`, without `changes/`.*
+  - *2027-01-01*: `docs/architecture.md` fixed; `docs/product/` at Close.
+- **R8 (test missing): "defaults at … another season"** is in the test list of step 5, but no browser test changes a filter and then the season. It works. *Checked: search in `web/e2e/season.e2e.ts`; run: "All teams" and "Games", then 2025-2026 gives "Ours" and "All types".*
+  - *2027-01-01*: fixed: a browser test.
+
+**Right, checked by a run:** the opening at today, and after the browser's back from another season;
+each choice of "Month" puts its first event on the first line and shows its name, for 4 combinations
+of the filters; a change of filter goes to the next date, or to the last event when none follows.
+**Right, checked by reading:** the look of a past event and the open items use the same `needs_check`;
+the domains of the core; the return of the start page. **Not checked:** the reason given under
+Deviations for the second scroll after a reload.
+
+### Acceptance review (2027-01-01, a fresh agent)
+
+**Verdict: accepted with notes.** "Season" is now the page to find an event, as the spec and the
+idea meant it. One criterion is not met (A1): a small fix, to do before the merge of step 5. It
+needs no change of the spec, so nothing goes back to Discover.
+
+Run: the browser tests up to "Season" (94 pass), and probes in Chromium with the built front end on
+an own server and a separate test database. The view was formed before reading Deviations; the
+build review was read only after the probes.
+
+| Story | Matches the intent? | How checked |
+|---|---|---|
+| 1 Find an event in one list | Yes, but for A1. The list starts at 169 px at 390 x 844; nothing is cut off at 320 px; the top part scrolls away on a low screen | runs at 5 screen sizes |
+| 2 Choose what shows | Yes, but for A1; A2 is a note. A game on "Not ours" that gets a place of the team is gone on return, and is on "Ours" with the blue bar | run |
+| 3 Rows that look like the start page | Yes. A past duty game with a place of the team is normal, and lighter after the check; a past game without a place is lighter, without "Schedule not entered" | run; the games kept for drivers or an answer only by reading |
+| 4 The game list under "More" | Yes | browser tests, and reading |
+| 5 Work through an open item | Yes, with "Back" and the browser's back, at the same place | reading the code and the browser test in `duties.e2e.ts`; "Check" of pull request 28 is green; not run here |
+
+- **A1 – concerning deviation (the same as R1, found independently): with no event under the filters, the coordinator sees no explanation.** In the current season the page goes to the line "Today", and "No games of other teams in 2026-2027." is above it, behind the top part. What shows is "Today · Mon 12 Oct" and an empty screen, so it looks as if the page failed. This breaks story 2 ("one line says so") and story 1 ("every message and hint … in view"). The test reads only the text, so it passes. *Checked: run at 390 x 844, "Not ours" with no such game: the line is at 69–121 px, the top part ends at 169 px; the same for "Trainings" without trainings, where the hint about Settings does show.*
+  - *2027-01-01*: fixed, see R1.
+- **A2 – neutral drift (the same as R4): after "Add training", "Back" opens "Season" at today with "Ours" and "All types".** By its words, story 2 covers this return too. It was so before the change, and the analysis calls "Add training" right as it is. But the page now opens at today and not at a list of coming events, so a coordinator who adds some trainings in March must go back to March each time. The coordinator decides: fix it now, or a new issue. *Checked: run with "Trainings", March.*
+  - *2027-01-01*: not fixed yet: the coordinator decides, now or a new issue.
+- **A3 – neutral drift: with large text the top part does not hold its two lines.** With text of 22 px in place of 16 at 390 px wide, the title takes three lines, "All types" and "Today" are cut off in their lists, and the list starts at 287 px. The criteria name only the normal size, but Steve's warning names large text. The title could drop the word "Season" sooner. *Checked: run with a larger root font size; not with the text setting of a phone.*
+  - *2027-01-01*: not fixed: outside the criteria. The check on the phone of the coordinator shows if it matters there.
+
+**The deviations of step 5**: all five are **faithful adaptations**. The second scroll after a reload,
+the wait for the font and `overflow-anchor` serve "opens at today" without a jump; "Month" by the
+scroll event gives what the criterion asks; a message that sticks on a low screen is what "in view"
+means. The cost of the wait for the font is at most 1 second at a first visit.
+
+**The open questions of the idea** are all answered in the spec, and built that way: two lists in
+place of a row of 5 filters, "Ours" for what "Duty games" left unclear, the past above today in
+place of "Earlier weeks", no "Schedule not entered" on past games without a place of the team, and
+the game list as a link in "More". The page "Attendance" stays out of scope.
+
+**Not checked**: a real phone (the log says that the coordinator's trial of the opening passed), and
+the list "Month" in Safari.

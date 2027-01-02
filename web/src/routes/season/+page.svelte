@@ -298,14 +298,11 @@
 				No games or trainings in {page.season} yet.
 			</p>
 		{:else}
-			{#if shown.length === 0}
-				<p class="py-4 text-sm text-muted-foreground" data-testid="no-events">
-					{emptyLine(filters, page.season)}
-				</p>
-			{/if}
 			<SeasonEvents
 				events={shown}
 				today={page.today}
+				todayWeek={page.today_week}
+				empty={emptyLine(filters, page.season)}
 				showToday={current}
 				{busy}
 				onOpen={open}
