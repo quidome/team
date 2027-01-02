@@ -18,7 +18,7 @@ at checked games ([attendance at games](game-attendance.md)), for the current or
 - The start page links to "Attendance" (second in the line "Season · Attendance · Duties · Report · More").
 - The page shows the chosen season: the current one, or an earlier one from the choice "Season" (shown when there is more than one). The season is in the address (`/attendance?season=2025-2026`), so a reload keeps it. A change of season closes the open lists of missed trainings and games.
 - From the top: the line of training days not opened, then "Totals" (see below).
-- The training days and trainings themselves, with "Cancel" on a day that is not opened, "Show cancelled" and "Add training", are on [Season](season.md), with the games of the same weeks.
+- The training days and trainings themselves, with "Cancel" on a day that is not opened, and "Add training", are on [Season](season.md), with the games of the same weeks.
 
 ### The totals
 - Under "Totals", one row for each player with at least one training or game that counts for that player, sorted by first name: the name with "of 10 trainings", and "9 there · 1 absent, valid · 0 absent, not valid"; below it "of 9 games: 8 there · 1 absent, valid · 0 absent, not valid". Each part shows only when a training or a game counts for the player. Hidden players have rows too.

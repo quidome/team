@@ -1,6 +1,6 @@
 # Technical spec: Review of the page "Season"
 
-**Status**: in progress
+**Status**: done
 **Size**: story
 **Change**: docs/changes/2026-11-14-review-of-season
 **Date**: 2027-01-01
@@ -111,8 +111,8 @@ label "Not entered".
 - [x] Step 3: the server says what is lighter and ours
 - [x] Step 4: one row for both pages
 - [x] Step 5: one list with filters and a jump
-- [ ] All checks pass
-- [ ] `/review accept`, and the check on the phone
+- [x] All checks pass
+- [x] `/review build`, `/review accept`, and the check on the phone
 
 ## Deviations
 - **Step 5, after a reload** SvelteKit sets the old scroll position after `afterNavigate`. The page goes to its place again in the next frame, before the browser paints.

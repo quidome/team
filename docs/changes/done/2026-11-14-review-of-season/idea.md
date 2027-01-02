@@ -42,9 +42,9 @@ work in a clear way. The coordinator no longer uses the sheet, so "Season" is th
 find the record.
 
 ## How it fits
-- Changes [Season](../../product/season.md), and the links of the open items of the game list on
-  the [start page](../../product/start-page.md) and [read the game list](../../product/read-the-game-list.md).
-- After the change [Schedule not entered for each half season](../done/2026-11-14-schedule-per-half-season/idea.md).
+- Changes [Season](../../../product/season.md), and the links of the open items of the game list on
+  the [start page](../../../product/start-page.md) and [read the game list](../../../product/read-the-game-list.md).
+- After the change [Schedule not entered for each half season](../2026-11-14-schedule-per-half-season/idea.md).
 - Takes in the ideas list lines of 2026-10-25 (the first event is low), 2026-10-27 (the phrase
   "possible duty games"; past home games keep "Schedule not entered" for ever on "Season") and
   2026-11-10 (the look of the start page).
