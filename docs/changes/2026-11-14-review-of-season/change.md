@@ -24,4 +24,4 @@ follows.
 | 2027-01-01 | design | the coordinator agreed on the architecture, the details, the five steps and the closure `review accept`; `technical.md` drafted, waits for approval |
 | 2027-01-01 | implement | the coordinator approved `technical.md`; ready for Implement. Closure `review accept`: the change is mostly what the coordinator sees and does, which the checks judge only in part |
 | 2027-01-01 | implement | all five steps built; the trial of the opening passed on the phone of the coordinator. Closure raised to `review build + accept`: step 5 met two surprises (the scroll position after a reload, a late font; see Deviations) |
-| 2027-01-02 | implement | both reviews done: accepted with notes. R1 (= A1), R2, R3, R7 (the architecture) and R8 fixed; A2 ("Back" after "Add training") waits for the coordinator; then the check on the phone |
+| 2027-01-02 | implement | both reviews done: accepted with notes. R1 (= A1), R2, R3, R7 (the architecture) and R8 fixed; A2 ("Back" after "Add training") fixed too, the coordinator agreed; next the check on the phone |
