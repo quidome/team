@@ -1,7 +1,7 @@
 // The page "Season" (story A of start page and season). The server's clock is Monday 12 October
 // 2026 (DEV_NOW), so the season is 2026-2027. These tests run after the training tests (one
 // database, in this order): the games of the fake source and the Tuesday trainings exist.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	chooseFilter,
 	expectAccessible,
@@ -32,6 +32,17 @@ async function expectFirstLine(page: Page, date: string) {
 			}, date)
 		)
 		.toBe('first line');
+}
+
+/** `line` is below the top part and the messages, so nothing covers it. */
+async function expectInView(page: Page, line: Locator) {
+	await expect(line).toBeInViewport();
+	const covered = await line.evaluate((line) => {
+		const box = line.getBoundingClientRect();
+		const top = document.elementFromPoint(box.left + 5, box.top + box.height / 2);
+		return !line.contains(top);
+	});
+	expect(covered, 'covered by the top part').toBe(false);
 }
 
 /** The month that the list "Month" shows. */
@@ -290,6 +301,8 @@ test('filters that leave no event say so', async ({ page }) => {
 	await page.goto('/season');
 	await chooseFilter(page, 'Team', 'Not ours');
 	await expect(page.getByTestId('no-events')).toHaveText('No games of other teams in 2026-2027.');
+	await expectInView(page, page.getByTestId('no-events'));
+	await expectFirstLine(page, '2026-10-12');
 	await expect(list(page)).toHaveText(/Today · Mon 12 Oct/);
 });
 
@@ -304,6 +317,7 @@ test('without trainings the hint shows, but not with "Games" or "Not ours"', asy
 	await expectFirstLine(page, '2026-10-12');
 	await chooseFilter(page, 'Type', 'Trainings');
 	await expect(page.getByTestId('no-events')).toHaveText('No trainings in 2026-2027.');
+	await expectInView(page, page.getByTestId('no-events'));
 	await expect(page.getByTestId('no-trainings')).toBeInViewport();
 	await chooseFilter(page, 'Type', 'Games');
 	await expect(page.getByTestId('no-trainings')).toHaveCount(0);
@@ -506,6 +520,20 @@ test('another season is in the address and kept after a reload', async ({ page }
 	await page.getByTestId('season-choice').selectOption('2026-2027');
 	await expect(page).toHaveURL(/\/season\?season=2026-2027$/);
 	await expect(page.getByRole('heading', { name: 'Season 2026-2027' })).toBeVisible();
+});
+
+test('another season opens with the filters of the start', async ({ page }) => {
+	await page.route('**/api/season*', async (route) => {
+		const answer = await (await route.fetch()).json();
+		await route.fulfill({ json: { ...answer, seasons: ['2026-2027', '2025-2026'] } });
+	});
+	await page.goto('/season');
+	await chooseFilter(page, 'Team', 'All teams');
+	await chooseFilter(page, 'Type', 'Games');
+	await page.getByTestId('season-choice').selectOption('2025-2026');
+	await expect(page).toHaveURL(/\/season\?season=2025-2026$/);
+	await expectFilter(page, 'Team', 'Ours');
+	await expectFilter(page, 'Type', 'All types');
 });
 
 test('a season that cannot be read', async ({ page }) => {

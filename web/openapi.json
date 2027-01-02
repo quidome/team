@@ -5952,6 +5952,7 @@
           "season",
           "current_season",
           "today",
+          "today_week",
           "season_first_day",
           "season_last_day",
           "seasons",
@@ -6022,6 +6023,10 @@
           "today": {
             "type": "string",
             "description": "Dutch date: events of today and later are coming."
+          },
+          "today_week": {
+            "$ref": "#/components/schemas/WeekView",
+            "description": "The week of today, for the line \"Today\" without an event."
           }
         }
       },
@@ -6604,6 +6609,30 @@
             "items": {
               "$ref": "#/components/schemas/RoleDatesView"
             }
+          }
+        }
+      },
+      "WeekView": {
+        "type": "object",
+        "description": "An ISO week, as in `EventView`.",
+        "required": [
+          "week",
+          "week_first_day",
+          "week_last_day"
+        ],
+        "properties": {
+          "week": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The ISO week number.",
+            "minimum": 0
+          },
+          "week_first_day": {
+            "type": "string",
+            "description": "The Monday and the Sunday of the week."
+          },
+          "week_last_day": {
+            "type": "string"
           }
         }
       },

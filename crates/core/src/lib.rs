@@ -20,9 +20,9 @@ pub use contribution::duties::{
     SchedulePlace, StoredDuties, TeamRef, Total, check_assignment, check_drivers, check_entered,
     check_kind, check_outcome, check_team, choice_players, clash_level, clashes, club_teams,
     display_names, driver_proposal, duty_rows, duty_totals, game_checked, game_places,
-    has_duty_row, has_team_places, highest_driver, kept_games, not_entered, offers, open_by_kind,
-    open_places, pick_team, players_playing_on, plays_games_on, plays_the_game, required_duties,
-    team_games, who_did, worst_clash,
+    has_duty_row, has_record, has_team_places, highest_driver, kept_games, not_entered, offers,
+    open_by_kind, open_places, pick_team, players_playing_on, plays_games_on, plays_the_game,
+    required_duties, team_games, who_did, worst_clash,
 };
 pub use contribution::game_attendance::{
     Answer, AnswerError, CheckError, CountedGame, ENOUGH_PLAYERS, GameAttendance, GameCount,
@@ -62,7 +62,7 @@ pub use output::messages::{
     week_has_duty_places, week_message, week_of,
 };
 pub use output::report::{ReportColumn, ReportRow, Share, percent, report_copy, report_rows};
-pub use output::season_view::{Event, EventKind, SeasonEvents, season_events};
+pub use output::season_view::{Event, EventKind, SeasonEvents, iso_week, season_events};
 pub use output::start_page::{
     NotCheckedGame, NotCheckedGames, NotEntered, OpenGame, OpenItem, PlacesOf, ReadingState,
     duty_games_not_checked, games_not_checked, next_events, open_item_seasons, open_items,

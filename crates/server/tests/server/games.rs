@@ -666,6 +666,28 @@ async fn a_swapped_game_stays_on_season_with_its_places_and_its_change_has_them(
     assert_eq!(change["places"]["schedule"]["required"], false);
     assert!(!not_entered_ids(&start(&reader).await).contains(&id));
 
+    // Kept only for a place of another club team, or for a number of drivers the coordinator set.
+    assert_eq!(season_row(&reader, id).await["ours"], true);
+    // The server gives no new place at such a game: change the team of the place itself.
+    sqlx::query("UPDATE duty_teams SET team_number = $2 WHERE source_id = $1")
+        .bind(id)
+        .bind(M16_2)
+        .execute(reader.pool())
+        .await
+        .unwrap();
+    assert_eq!(season_row(&reader, id).await["ours"], false);
+    sqlx::query("UPDATE game_duties SET drivers = 2 WHERE source_id = $1")
+        .bind(id)
+        .execute(reader.pool())
+        .await
+        .unwrap();
+    assert_eq!(season_row(&reader, id).await["ours"], true);
+    sqlx::query("UPDATE game_duties SET drivers = NULL WHERE source_id = $1")
+        .bind(id)
+        .execute(reader.pool())
+        .await
+        .unwrap();
+
     // "—" removes the place; the game then leaves "Season".
     set_place(&reader, id, "table", 1, None).await;
     ok(

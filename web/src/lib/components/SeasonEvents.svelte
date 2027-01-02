@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { EventView, ScheduleGame, TrainingRow } from '#lib/api/client.js';
+	import type { EventView, ScheduleGame, SeasonAnswer, TrainingRow } from '#lib/api/client.js';
 	import EventRow from '#lib/components/EventRow.svelte';
 	import { formatDay } from '#lib/schedule.js';
 	import { groupByWeek, weekHeading } from '#lib/season.js';
@@ -13,7 +13,9 @@
 	let {
 		events,
 		today,
+		todayWeek,
 		showToday,
+		empty,
 		busy,
 		onOpen,
 		onCancel,
@@ -23,8 +25,12 @@
 		events: EventView[];
 		/** The Dutch date of today. */
 		today: string;
+		/** The week of today. */
+		todayWeek: SeasonAnswer['today_week'];
 		/** The current season: today shows also without an event. */
 		showToday: boolean;
+		/** The line when no event fits; below the line of today, so that it is in view. */
+		empty: string;
 		busy: boolean;
 		onOpen: (row: TrainingRow) => void;
 		/** "Cancel" on a training day that is not opened. */
@@ -35,13 +41,17 @@
 		onGame: (game: ScheduleGame) => void;
 	} = $props();
 
-	const weeks = $derived(groupByWeek(events, showToday ? today : null));
+	const weeks = $derived(groupByWeek(events, showToday ? { date: today, week: todayWeek } : null));
 
 	/** "Today · Mon 12 Oct", "Tue 13 Oct". */
 	function dayHeading(date: string): string {
 		return showToday && date === today ? `Today · ${formatDay(date)}` : formatDay(date);
 	}
 </script>
+
+{#snippet noEvents()}
+	<p class="py-4 text-sm text-muted-foreground" data-testid="no-events">{empty}</p>
+{/snippet}
 
 <!-- The last day is as high as the screen, so that it can be the first line too. -->
 <div data-testid="season-list">
@@ -72,6 +82,7 @@
 					>
 						{dayHeading(day.date)}
 					</h3>
+					{#if events.length === 0}{@render noEvents()}{/if}
 					<ul>
 						{#each day.events as event (event.game ? `g${event.game.id}` : `t${event.date}`)}
 							<EventRow
@@ -93,5 +104,7 @@
 				</section>
 			{/each}
 		</section>
+	{:else}
+		{@render noEvents()}
 	{/each}
 </div>

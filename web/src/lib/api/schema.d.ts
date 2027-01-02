@@ -1893,6 +1893,8 @@ export interface components {
 			team?: null | components['schemas']['TeamView'];
 			/** @description Dutch date: events of today and later are coming. */
 			today: string;
+			/** @description The week of today, for the line "Today" without an event. */
+			today_week: components['schemas']['WeekView'];
 		};
 		/**
 		 * @description The club teams known for the second half of the season (a competition that starts in it), of
@@ -2099,6 +2101,17 @@ export interface components {
 			/** Format: date */
 			from: string;
 			roles: components['schemas']['RoleDatesView'][];
+		};
+		/** @description An ISO week, as in `EventView`. */
+		WeekView: {
+			/**
+			 * Format: int32
+			 * @description The ISO week number.
+			 */
+			week: number;
+			/** @description The Monday and the Sunday of the week. */
+			week_first_day: string;
+			week_last_day: string;
 		};
 		/** @description A weekly training of last season, proposed with a window in the current season. */
 		WeeklyProposalView: {
