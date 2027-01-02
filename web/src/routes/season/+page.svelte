@@ -171,6 +171,7 @@
 		error = null;
 		try {
 			await addTraining(addDate, addStart, addEnd);
+			if (answer) keepForReturn(answer.season, trainingKey(addDate), filters, placeInView());
 			await goto(resolve('/training/[date]', { date: addDate }));
 		} catch (failure) {
 			error = message(failure);

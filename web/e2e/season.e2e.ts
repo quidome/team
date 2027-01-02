@@ -347,6 +347,8 @@ test('a tap on a training opens it', async ({ page }) => {
 
 test('"Add training" on "Season"', async ({ page }) => {
 	await page.goto('/season');
+	await chooseFilter(page, 'Type', 'Trainings');
+	await month(page).selectOption({ label: 'Nov' });
 	await page.getByRole('button', { name: 'Add training' }).click();
 	const form = page.getByTestId('add-training');
 	await expect(form.getByLabel('Date')).toHaveAttribute('min', '2026-07-01');
@@ -358,9 +360,11 @@ test('"Add training" on "Season"', async ({ page }) => {
 	await expect(page).toHaveURL(/\/training\/2026-11-28$/);
 	await expect(page.getByTestId('training-heading')).toHaveText('Sat 28 Nov · 10:00–11:30');
 
-	// "Back" returns to "Season", where the training shows as a row.
+	// "Back" returns to "Season" with the same filters and place, where the training shows as a row.
 	await page.getByRole('link', { name: 'Back' }).click();
 	await expect(page).toHaveURL(/\/season\?season=2026-2027$/);
+	await expectFilter(page, 'Type', 'Trainings');
+	await expectMonth(page, 'Nov');
 	await expect(page.locator('[data-testid="training-row"][data-date="2026-11-28"]')).toContainText(
 		'extra'
 	);
