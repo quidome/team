@@ -30,6 +30,18 @@ export function takeReturn<State>(page: string, key: string | undefined): State 
 	}
 }
 
+/** The training or game of `from` has the key `to` now (a training got another date): what `page`
+ * kept for it stays. */
+export function moveReturn(page: string, from: string, to: string) {
+	try {
+		const text = sessionStorage.getItem(storageKey(page));
+		const kept = text ? (JSON.parse(text) as { key: string; state: unknown }) : null;
+		if (kept?.key === from) keepReturn(page, to, kept.state);
+	} catch {
+		// As without storage: the return is a new visit.
+	}
+}
+
 /** The key of the training or game a navigation comes from; `undefined` from any other page. */
 export function keyOfOrigin(
 	from: { route: { id: string | null }; params: Record<string, string> | null } | null | undefined

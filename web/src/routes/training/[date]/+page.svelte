@@ -32,6 +32,7 @@
 	import AdminPanel from '#lib/components/AdminPanel.svelte';
 	import MarkRow from '#lib/components/MarkRow.svelte';
 	import { fullName } from '#lib/players.js';
+	import { moveReturn, trainingKey } from '#lib/return.js';
 	import { formatDay } from '#lib/schedule.js';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
@@ -207,7 +208,9 @@
 			changing = false;
 			if (moved.date === page.date) day = moved;
 			else {
-				// The new date keeps where the training was opened from.
+				// The new date keeps where the training was opened from, with the filters and the place of
+				// "Season".
+				moveReturn('season', trainingKey(page.date), trainingKey(moved.date));
 				const query = from ? `?from=${encodeURIComponent(from)}` : '';
 				/* eslint-disable svelte/no-navigation-without-resolve -- the path is resolved; only the query `from` is added (resolve() takes no query on a route with a parameter) */
 				await goto(`${resolve('/training/[date]', { date: moved.date })}${query}`, {
