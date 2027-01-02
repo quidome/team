@@ -50,6 +50,11 @@
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
+	"overrides": {
+		"runed": {
+			"@sveltejs/kit": "$@sveltejs/kit"
+		}
+	},
 	"dependencies": {
 		"openapi-fetch": "^0.17.0"
 	}
