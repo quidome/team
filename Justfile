@@ -27,7 +27,8 @@ serve: web-build
 
 # Install the front-end packages.
 web-install:
-    cd web && npm ci
+    # The audit took most of the time (up to 50 s on GitHub) and stopped nothing: run `npm audit` for it.
+    cd web && npm ci --no-audit
 
 # Build the front end into web/build.
 web-build:
